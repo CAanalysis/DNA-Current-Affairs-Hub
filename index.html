@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNA Current Affairs × NCERT &amp; Assam Interactive Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-card: #131a2e;
+      --bg-card-hover: #19223c;
+      --bg-elev: #1e2947;
+      --text: #e8edf7;
+      --text-muted: #9aa7c7;
+      --border: #273457;
+      --accent: #60a5fa;
+      --accent-2: #34d399;
+      --accent-3: #f59e0b;
+      --accent-4: #a78bfa;
+      --accent-5: #f472b6;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8faff;
+      --bg-elev: #eef3fb;
+      --text: #131a2e;
+      --text-muted: #52607d;
+      --border: #d8e1f0;
+      --accent: #2563eb;
+      --accent-2: #059669;
+      --accent-3: #d97706;
+      --accent-4: #7c3aed;
+      --accent-5: #db2777;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.18), rgba(16, 185, 129, 0.12));
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+    }
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .header-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .search-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.9rem;
+      border-radius: 10px;
+      width: 280px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .btn {
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.9rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { opacity: 0.9; color: #fff; }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      max-width: 1380px;
+      margin: 1.25rem auto 0;
+      padding: 0 2rem;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.65rem 1.15rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 1380px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 2rem;
+    }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.2rem;
+      box-shadow: var(--shadow);
+    }
+    .stat-val { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+    /* Filters */
+    .filter-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+      align-items: center;
+    }
+    .chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .chip.active {
+      background: var(--bg-elev);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .b-polity { background: rgba(96,165,250,0.16); color: #60a5fa; }
+    .b-geo { background: rgba(52,211,153,0.16); color: #34d399; }
+    .b-econ { background: rgba(245,158,11,0.16); color: #f59e0b; }
+    .b-ir { background: rgba(167,139,250,0.16); color: #a78bfa; }
+    .b-hist { background: rgba(244,114,182,0.16); color: #f472b6; }
+    .b-sci { background: rgba(56,189,248,0.16); color: #38bdf8; }
+    .b-assam { background: rgba(16,185,129,0.2); color: #10b981; }
+
+    .date-tag { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+    .card h3 { font-size: 1.03rem; line-height: 1.35; }
+    .card p { font-size: 0.87rem; color: var(--text-muted); }
+    .ncert-ref {
+      background: var(--bg-elev);
+      border-left: 3px solid var(--accent-2);
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+    .ncert-ref strong { color: var(--accent-2); display: block; margin-bottom: 0.15rem; }
+    .card-footer {
+      margin-top: auto;
+      padding-top: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+
+    /* Flowchart Section */
+    .flow-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .flow-layout { grid-template-columns: 1fr; }
+    }
+    .flow-sidebar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .flow-item {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .flow-item:hover { background: var(--bg-elev); }
+    .flow-item.active {
+      background: var(--bg-elev);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .flow-item small {
+      display: block;
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 0.15rem;
+    }
+    .flow-canvas {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+    .flow-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .mermaid-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      min-height: 320px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: auto;
+    }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--bg-elev); font-weight: 700; }
+    tr:hover td { background: var(--bg-card-hover); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>DNA Current Affairs × NCERT &amp; Assam Study Hub</h1>
+        <p>Daily Newspaper Analysis (Dec 2026) · Assam Special (DNA_Assam) · NCERT Class 6–12 &amp; SEBA Cross-References</p>
+      </div>
+      <div class="header-actions">
+        <input type="text" id="searchInput" class="search-box" placeholder="Search topics, NCERT books, Assam..." />
+        <button class="btn" id="themeToggle">Toggle Light/Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="national">National DNA (Dec 2026)</button>
+    <button class="tab-btn" data-tab="assam">Assam Special (DNA_Assam)</button>
+    <button class="tab-btn" data-tab="flowcharts">Interactive Flowcharts</button>
+    <button class="tab-btn" data-tab="ncert">NCERT &amp; Assam Book Matrix</button>
+  </nav>
+
+  <main>
+    <!-- Stats -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-val" id="statNational">41</div>
+        <div class="stat-lbl">Dec 2026 National DNA Topics (10 PDFs)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statAssam">100+</div>
+        <div class="stat-lbl">Assam Special Weekly PDFs (DNA_Assam)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">33 + 10</div>
+        <div class="stat-lbl">NCERT (Class 6–12) &amp; Assam SEBA Books</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statFlows">10</div>
+        <div class="stat-lbl">Interactive Concept Flowcharts</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: NATIONAL DNA -->
+    <section id="tab-national" class="tab-panel">
+      <div class="filter-bar" id="nationalFilters">
+        <span style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Filter by Subject:</span>
+        <button class="chip active" data-subj="ALL">All</button>
+        <button class="chip" data-subj="Polity">Polity &amp; Governance</button>
+        <button class="chip" data-subj="Geography">Geography &amp; Environment</button>
+        <button class="chip" data-subj="Economy">Economy</button>
+        <button class="chip" data-subj="IR">International Relations</button>
+        <button class="chip" data-subj="History">History &amp; Culture</button>
+        <button class="chip" data-subj="SciTech">Science &amp; Tech</button>
+      </div>
+      <div class="cards-grid" id="nationalGrid"></div>
+    </section>
+
+    <!-- TAB 2: ASSAM SPECIAL -->
+    <section id="tab-assam" class="tab-panel hidden">
+      <div class="filter-bar">
+        <span style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Assam Weekly Current Affairs (`DNA_Assam`) + Assam-relevant Dec 2026 DNA topics linked to NCERT &amp; SEBA:</span>
+      </div>
+      <div class="cards-grid" id="assamGrid"></div>
+      <h2 style="margin: 2rem 0 1rem; font-size: 1.15rem;">Downloaded Assam Weekly PDFs (DNA_Assam Folder)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>PDF File</th>
+              <th>Primary NCERT / Assam SEBA Linkage</th>
+              <th>Open</th>
+            </tr>
+          </thead>
+          <tbody id="assamPdfTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: INTERACTIVE FLOWCHARTS -->
+    <section id="tab-flowcharts" class="tab-panel hidden">
+      <div class="flow-layout">
+        <div class="flow-sidebar" id="flowSidebar"></div>
+        <div class="flow-canvas">
+          <div class="flow-header">
+            <div>
+              <h2 id="flowTitle" style="font-size:1.25rem;"></h2>
+              <p id="flowSub" style="font-size:0.88rem;color:var(--text-muted);margin-top:0.25rem;"></p>
+            </div>
+            <div id="flowRefs" style="font-size:0.82rem;"></div>
+          </div>
+          <div class="mermaid-wrap" id="mermaidContainer"></div>
+          <div id="flowNotes" style="margin-top:1rem;font-size:0.88rem;color:var(--text-muted);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: NCERT & ASSAM BOOK MATRIX -->
+    <section id="tab-ncert" class="tab-panel hidden">
+      <h2 style="margin-bottom:0.75rem;font-size:1.15rem;">NCERT Class 6–12 &amp; Assam SEBA Textbooks Reference Matrix</h2>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:1rem;">
+        Direct mapping between your local <a href="./NCERT%20Textbooks/">NCERT Textbooks</a> &amp; <a href="./NCERT%20Assam/">NCERT Assam (SEBA)</a> folders and December 2026 Current Affairs.
+      </p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Book / Class</th>
+              <th>Source</th>
+              <th>Key Chapters &amp; Concepts</th>
+              <th>Related Current Affairs Topics</th>
+              <th>Folder</th>
+            </tr>
+          </thead>
+          <tbody id="ncertMatrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 1. NATIONAL DNA TOPICS (Extracted directly from the 10 Dec 2026 DNA PDFs)
+    const NATIONAL_TOPICS = [
+      { date: "12 Dec 2026", pdf: "./12th December 2026.pdf", subj: "Geography", title: "Rare Twin-Cyclone Phenomenon", summary: "Formation of twin cyclones across the equator driven by Rossby waves, Coriolis force, and Madden-Julian Oscillation (MJO).", ncert: "Class 11 Fundamentals of Physical Geography — Ch. 9 (Atmospheric Circulation & Weather Systems)", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20Fundamentals%20of%20Physical%20Geography", flowId: "twin-cyclone" },
+      { date: "12 Dec 2026", pdf: "./12th December 2026.pdf", subj: "IR", title: "India–Bangladesh Ganga Water Sharing Treaty", summary: "Review and renewal dynamics of the 1996 Ganga Water Sharing Treaty at Farakka Barrage, lean-season flow, and transboundary river governance.", ncert: "Class 11 India Physical Environment — Ch. 3 (Drainage System) & Class 12 Contemporary World Politics", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20India%20Physical%20Environment", flowId: "ganga-treaty" },
+      { date: "12 Dec 2026", pdf: "./12th December 2026.pdf", subj: "IR", title: "India–Czech Republic Strategic Partnership", summary: "Bilateral cooperation in defence manufacturing, clean energy, and EU–India trade corridor.", ncert: "Class 12 Contemporary World Politics — Ch. 2 (Contemporary Centres of Power)", link: "./NCERT%20Textbooks/Class%2012/Political%20Science%20-%20Contemporary%20World%20Politics" },
+      { date: "12 Dec 2026", pdf: "./12th December 2026.pdf", subj: "Economy", title: "Reliance–Centre Gas Dispute: Krishna-Godavari Basin", summary: "Production Sharing Contract (PSC), cost-recovery arbitration, and natural gas pricing in KG-D6 offshore blocks.", ncert: "Class 12 India - People and Economy — Ch. 5 (Mineral and Energy Resources)", link: "./NCERT%20Textbooks/Class%2012/Geography%20-%20India%20-%20People%20and%20Economy" },
+
+      { date: "11 Dec 2026", pdf: "./11th December 2026.pdf", subj: "Polity", title: "Renaming West Bengal as ‘Paschimbanga’", summary: "Constitutional procedure for altering a state's name under Article 3, Union Cabinet approval, and Parliamentary simple majority.", ncert: "Class 11 Indian Constitution at Work — Ch. 1 & 7 (Federalism) & Class 12 Politics in India Since Independence", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work", flowId: "delimitation-art3" },
+      { date: "11 Dec 2026", pdf: "./11th December 2026.pdf", subj: "IR", title: "Group of Friends for Freedom of Navigation", summary: "Maritime security coalition upholding UNCLOS 1982 freedoms of navigation in Indo-Pacific choke points.", ncert: "Class 12 Contemporary World Politics — Ch. 5 (Security in the Contemporary World)", link: "./NCERT%20Textbooks/Class%2012/Political%20Science%20-%20Contemporary%20World%20Politics" },
+      { date: "11 Dec 2026", pdf: "./11th December 2026.pdf", subj: "Geography", title: "India Ratifies the High Seas Treaty (BBNJ)", summary: "Biodiversity Beyond National Jurisdiction (BBNJ) Agreement under UNCLOS for marine protected areas and genetic resources.", ncert: "Class 11 Fundamentals of Physical Geography — Ch. 12 (Water - Oceans) & Ch. 14 (Biodiversity)", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20Fundamentals%20of%20Physical%20Geography", flowId: "high-seas" },
+      { date: "11 Dec 2026", pdf: "./11th December 2026.pdf", subj: "SciTech", title: "DoT Relaxes SIM-Binding Rules for Messaging Apps", summary: "Telecom regulatory framework, OTT communication apps, and cybersecurity vs. ease-of-access balance.", ncert: "Class 12 India - People and Economy — Ch. 7 (Transport and Communication)", link: "./NCERT%20Textbooks/Class%2012/Geography%20-%20India%20-%20People%20and%20Economy" },
+
+      { date: "10 Dec 2026", pdf: "./10th December 2026.pdf", subj: "Polity", title: "Assam and Goa: Concerns over Delimitation", summary: "Demographic shifts, ST/SC seat reservation, and representation balance in Assam and Goa delimitation exercises.", ncert: "Class 11 Indian Constitution at Work — Ch. 3 (Election and Representation) & SEBA Class 9/10 Pol Sci", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work", flowId: "assam-delimitation" },
+      { date: "10 Dec 2026", pdf: "./10th December 2026.pdf", subj: "IR", title: "India–Myanmar Coastal Shipping Agreement", summary: "Kaladan Multimodal Transit Transport Project, Sittwe Port connectivity, and Act East maritime links to Northeast India.", ncert: "Class 12 India - People and Economy — Ch. 7 & 8 (Transport, Communication & International Trade)", link: "./NCERT%20Textbooks/Class%2012/Geography%20-%20India%20-%20People%20and%20Economy", flowId: "assam-act-east" },
+      { date: "10 Dec 2026", pdf: "./10th December 2026.pdf", subj: "Economy", title: "Sagarmala 2.0", summary: "Port-led development, coastal shipping, inland waterways (NW-2 Brahmaputra), and maritime logistics.", ncert: "Class 10 Contemporary India — Ch. 7 (Lifelines of National Economy)", link: "./NCERT%20Textbooks/Class%2010/Social%20Science%20-%20Contemporary%20India", flowId: "assam-act-east" },
+      { date: "10 Dec 2026", pdf: "./10th December 2026.pdf", subj: "Economy", title: "PM-DevINE 2.0", summary: "Prime Minister's Development Initiative for North East Region — infrastructure, social development, and livelihood projects in Assam & NE.", ncert: "Class 11 Indian Economic Development — Ch. 8 (Infrastructure) & Class 12 India - People and Economy Ch. 6", link: "./NCERT%20Textbooks/Class%2011/Economics%20-%20Indian%20Economic%20Development", flowId: "assam-act-east" },
+
+      { date: "9 Dec 2026", pdf: "./9th December 2026.pdf", subj: "Polity", title: "The Limits of Directly Elected Mayors in India", summary: "74th Constitutional Amendment Act, Municipal Commissioner vs. Mayor executive powers, and urban local body devolution.", ncert: "Class 11 Indian Constitution at Work — Ch. 8 (Local Governments)", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work", flowId: "local-gov" },
+      { date: "9 Dec 2026", pdf: "./9th December 2026.pdf", subj: "Geography", title: "Ground-Level Ozone Pollution in India", summary: "Secondary pollutant formed by NOx + VOCs in sunlight; respiratory health and crop yield impacts.", ncert: "Class 11 Fundamentals of Physical Geography — Ch. 7 (Composition and Structure of Atmosphere)", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20Fundamentals%20of%20Physical%20Geography" },
+      { date: "9 Dec 2026", pdf: "./9th December 2026.pdf", subj: "Economy", title: "India's Ageing Population and the Silver Economy", summary: "Demographic transition, rising dependency ratio, pension coverage, and geriatric healthcare.", ncert: "Class 12 Indian Society — Ch. 2 (The Demographic Structure of the Indian Society)", link: "./NCERT%20Textbooks/Class%2012/Sociology%20-%20Indian%20Society" },
+      { date: "9 Dec 2026", pdf: "./9th December 2026.pdf", subj: "SciTech", title: "Nancy Grace Roman Space Telescope", summary: "NASA's next-gen infrared space observatory studying dark energy, exoplanets, and cosmic structure.", ncert: "Class 6–10 Science & Class 11 Fundamentals of Physical Geography — Ch. 2 (Origin of Earth)", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20Fundamentals%20of%20Physical%20Geography" },
+
+      { date: "7 Dec 2026", pdf: "./7th December 2026.pdf", subj: "History", title: "Mahaparinirvan Diwas (Dr. B.R. Ambedkar)", summary: "Commemorating Dr. B.R. Ambedkar's legacy: Drafting Committee, Fundamental Rights, and social justice.", ncert: "Class 12 Themes in Indian History-III — Ch. 12 (Framing the Constitution) & Class 11 Indian Constitution at Work", link: "./NCERT%20Textbooks/Class%2012/History%20-%20Themes%20in%20Indian%20History-III" },
+      { date: "7 Dec 2026", pdf: "./7th December 2026.pdf", subj: "Polity", title: "Modernisation of Police Forces in India", summary: "State List (Entry 2), SMART policing, forensic upgrades, and Model Police Act reforms.", ncert: "Class 11 Indian Constitution at Work — Ch. 7 (Federalism)", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work" },
+      { date: "7 Dec 2026", pdf: "./7th December 2026.pdf", subj: "Geography", title: "M.K. Ranjitsinh Jhala – IUCN Lifetime Achievement", summary: "Architect of the Wildlife (Protection) Act 1972 and Project Tiger / Great Indian Bustard conservation.", ncert: "Class 11 India Physical Environment — Ch. 5 (Natural Vegetation) & Class 10 Contemporary India Ch. 2", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20India%20Physical%20Environment" },
+      { date: "7 Dec 2026", pdf: "./7th December 2026.pdf", subj: "History", title: "Armed Forces Flag Day", summary: "Welfare of armed forces personnel, veterans, and Veer Naris since 1949.", ncert: "Class 12 Politics in India Since Independence — Ch. 4 (India's External Relations)", link: "./NCERT%20Textbooks/Class%2012/Political%20Science%20-%20Politics%20in%20India%20Since%20Independence" },
+
+      { date: "5 Dec 2026", pdf: "./5th December 2026.pdf", subj: "History", title: "India Joins Multinational UNESCO Inscription on Henna", summary: "UNESCO Intangible Cultural Heritage list, traditional knowledge, and cultural diplomacy.", ncert: "Class 12 Themes in Indian History-II & Class 11 Introducing Sociology — Ch. 4 (Culture and Socialisation)", link: "./NCERT%20Textbooks/Class%2011/Sociology%20-%20Introducing%20Sociology" },
+      { date: "5 Dec 2026", pdf: "./5th December 2026.pdf", subj: "Economy", title: "RBI Raises Repo Rate to 6%", summary: "Monetary Policy Committee (MPC), inflation targeting (4% ± 2%), liquidity absorption, and transmission.", ncert: "Class 12 Introductory Macroeconomics — Ch. 3 (Money and Banking)", link: "./NCERT%20Textbooks/Class%2012/Economics%20-%20Introductory%20Macroeconomics", flowId: "rbi-mpc" },
+      { date: "5 Dec 2026", pdf: "./5th December 2026.pdf", subj: "Economy", title: "RBI Introduces Single Access Route (SAR) for FPI", summary: "Streamlining Foreign Portfolio Investment registration, capital account flows, and BoP stability.", ncert: "Class 12 Introductory Macroeconomics — Ch. 6 (Open Economy Macroeconomics)", link: "./NCERT%20Textbooks/Class%2012/Economics%20-%20Introductory%20Macroeconomics", flowId: "rbi-mpc" },
+      { date: "5 Dec 2026", pdf: "./5th December 2026.pdf", subj: "Polity", title: "International Governance Index 2026", summary: "Rule of law, institutional accountability, e-governance, and public service delivery metrics.", ncert: "Class 11 Political Theory — Ch. 1 & Class 10 Democratic Politics", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Political%20Theory" },
+
+      { date: "4 Dec 2026", pdf: "./4th December 2026.pdf", subj: "History", title: "India Biennale 2026", summary: "Contemporary Indian art, cultural heritage, and public art diplomacy.", ncert: "Class 11/12 Fine Arts & Class 12 Themes in Indian History", link: "./NCERT%20Textbooks/Class%2012/History%20-%20Themes%20in%20Indian%20History-II" },
+      { date: "4 Dec 2026", pdf: "./4th December 2026.pdf", subj: "Polity", title: "Delimitation Package Passed", summary: "Constitutional Articles 82 & 170, freeze on Lok Sabha seats until after 2026 census, and Delimitation Commission.", ncert: "Class 11 Indian Constitution at Work — Ch. 3 (Election and Representation)", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work", flowId: "delimitation-art3" },
+      { date: "4 Dec 2026", pdf: "./4th December 2026.pdf", subj: "Polity", title: "International Day of Persons with Disabilities", summary: "RPwD Act 2016, Article 41 DPSP, Sugamya Bharat Abhiyan, and inclusive education.", ncert: "Class 11 Indian Constitution at Work — Ch. 2 (Rights in the Indian Constitution)", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work" },
+      { date: "4 Dec 2026", pdf: "./4th December 2026.pdf", subj: "History", title: "Navy Day & Operation Trident (1971)", summary: "1971 India–Pakistan War naval strike on Karachi harbour and maritime deterrence.", ncert: "Class 12 Politics in India Since Independence — Ch. 4 (India's External Relations)", link: "./NCERT%20Textbooks/Class%2012/Political%20Science%20-%20Politics%20in%20India%20Since%20Independence" },
+
+      { date: "3 Dec 2026", pdf: "./3rd December 2026.pdf", subj: "Polity", title: "Parliamentary Whip and Anti-Defection Law", summary: "10th Schedule (52nd Amendment 1985), Speaker's quasi-judicial role, and intra-party dissent.", ncert: "Class 11 Indian Constitution at Work — Ch. 5 (Legislature)", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work", flowId: "local-gov" },
+      { date: "3 Dec 2026", pdf: "./3rd December 2026.pdf", subj: "Economy", title: "UNDP Human Development Report 2026", summary: "HDI dimensions (Life Expectancy, Education, GNI per capita), Inequality-adjusted HDI, and Gender Inequality Index.", ncert: "Class 10 Understanding Economic Development — Ch. 1 (Development) & Class 11 Indian Economic Development", link: "./NCERT%20Textbooks/Class%2010/Social%20Science%20-%20Understanding%20Economic%20Development" },
+      { date: "3 Dec 2026", pdf: "./3rd December 2026.pdf", subj: "IR", title: "Delhi Communiqué 2026: Indian Ocean Rim Association (IORA)", summary: "Blue economy, maritime safety, HADR, and Indian Ocean regionalism.", ncert: "Class 12 Contemporary World Politics — Ch. 3 & Class 11 India Physical Environment Ch. 1", link: "./NCERT%20Textbooks/Class%2012/Political%20Science%20-%20Contemporary%20World%20Politics" },
+      { date: "3 Dec 2026", pdf: "./3rd December 2026.pdf", subj: "SciTech", title: "Elias 2-24 b: Youngest Known Planet", summary: "Protoplanetary disk observations, exoplanet formation, and ALMA/JWST astronomy.", ncert: "Class 11 Fundamentals of Physical Geography — Ch. 2 (The Origin and Evolution of the Earth)", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20Fundamentals%20of%20Physical%20Geography" },
+
+      { date: "2 Dec 2026", pdf: "./2nd December 2026.pdf", subj: "Geography", title: "Climate Change and Rising Lightning Activity", summary: "Convective instability, cumulonimbus clouds, aerosol loading, and disaster management (NDMA).", ncert: "Class 11 Fundamentals of Physical Geography — Ch. 10 (Water in the Atmosphere)", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20Fundamentals%20of%20Physical%20Geography", flowId: "twin-cyclone" },
+      { date: "2 Dec 2026", pdf: "./2nd December 2026.pdf", subj: "Geography", title: "Aravalli Hills: SC Panel Rejects 100-Metre Rule", summary: "Precambrian fold mountains, ecological barrier against Thar desertification, and illegal mining.", ncert: "Class 11 India Physical Environment — Ch. 2 (Structure and Physiography)", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20India%20Physical%20Environment" },
+      { date: "2 Dec 2026", pdf: "./2nd December 2026.pdf", subj: "History", title: "Hornbill Festival (Nagaland)", summary: "Festival of Festivals at Kisama Heritage Village, Naga tribal heritage, and Northeast cultural tourism.", ncert: "Class 12 Indian Society — Ch. 3 & 5 (Social Institutions & Tribal Societies)", link: "./NCERT%20Textbooks/Class%2012/Sociology%20-%20Indian%20Society", flowId: "assam-culture" },
+      { date: "2 Dec 2026", pdf: "./2nd December 2026.pdf", subj: "SciTech", title: "Slopaganda – Oxford's Word of the Year 2026", summary: "AI-generated low-quality synthetic propaganda, misinformation, and digital literacy.", ncert: "Class 11 Sociology — Ch. 4 & Class 10 Democratic Politics (Media & Democracy)", link: "./NCERT%20Textbooks/Class%2010/Social%20Science%20-%20Democratic%20Politics" },
+      { date: "2 Dec 2026", pdf: "./2nd December 2026.pdf", subj: "SciTech", title: "Northeast’s First Astro-Tourism Observatory", summary: "Dark-sky tourism, high-altitude clear skies in Northeast India, and local livelihood diversification.", ncert: "Class 11 India Physical Environment — Ch. 2 (North-Eastern Hills & Mountains)", link: "./NCERT%20Textbooks/Class%2011/Geography%20-%20India%20Physical%20Environment", flowId: "assam-act-east" },
+
+      { date: "1 Dec 2026", pdf: "./1st December 2026.pdf", subj: "Polity", title: "Gerrymandering", summary: "Packing and cracking of electoral constituencies vs. India's independent Delimitation Commission.", ncert: "Class 11 Indian Constitution at Work — Ch. 3 (Election and Representation)", link: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work", flowId: "delimitation-art3" },
+      { date: "1 Dec 2026", pdf: "./1st December 2026.pdf", subj: "Polity", title: "NAVYA 2.0", summary: "Nurturing Aspirations through Vocational Training for Young Adolescent Girls — skill development & women empowerment.", ncert: "Class 11 Indian Economic Development — Ch. 4 (Human Capital Formation in India)", link: "./NCERT%20Textbooks/Class%2011/Economics%20-%20Indian%20Economic%20Development" },
+      { date: "1 Dec 2026", pdf: "./1st December 2026.pdf", subj: "SciTech", title: "World AIDS Day", summary: "HIV/AIDS epidemiology, antiretroviral therapy (ART), and NACO public health targets.", ncert: "Class 12 Biology / Class 11 Indian Economic Development — Ch. 4 (Health Infrastructure)", link: "./NCERT%20Textbooks/Class%2011/Economics%20-%20Indian%20Economic%20Development" },
+      { date: "1 Dec 2026", pdf: "./1st December 2026.pdf", subj: "Economy", title: "India's GDP Growth – Q2 of FY 2026–27", summary: "Gross Value Added (GVA) by agriculture, manufacturing, and services; real vs. nominal GDP.", ncert: "Class 12 Introductory Macroeconomics — Ch. 2 (National Income Accounting)", link: "./NCERT%20Textbooks/Class%2012/Economics%20-%20Introductory%20Macroeconomics", flowId: "rbi-mpc" }
+    ];
+
+    // 2. ASSAM SPECIAL CURATED TOPICS (Bridging DNA_Assam + Dec 2026 DNA + NCERT & SEBA)
+    const ASSAM_CURATED = [
+      { date: "Assam Special", pdf: "./10th December 2026.pdf", subj: "Assam", title: "Assam Delimitation & Sixth Schedule Safeguards", summary: "Constituency reorganization in Assam, protection of indigenous/tribal representation, and Sixth Schedule Autonomous Councils (BTR, KAAC, DHAC).", ncert: "NCERT Class 11 Indian Constitution at Work (Ch. 7 Federalism) + SEBA Class 9/10 Social Science Part-III", link: "./NCERT%20Assam/", flowId: "assam-delimitation" },
+      { date: "Assam Special", pdf: "./10th December 2026.pdf", subj: "Assam", title: "PM-DevINE 2.0, NW-2 Brahmaputra & Act East Connectivity", summary: "Integrating Assam's inland waterways (NW-2 Dhubri–Sadiya), Jogighopa Multimodal Logistics Park, and Kaladan/India–Myanmar coastal shipping.", ncert: "NCERT Class 10 Contemporary India (Ch. 7) + SEBA Class 10 Geography Part-II (Geography of Assam)", link: "./NCERT%20Assam/", flowId: "assam-act-east" },
+      { date: "Assam Special", pdf: "./DNA_Assam/", subj: "Assam", title: "Brahmaputra River System, Floods & Riverbank Erosion", summary: "Braided river morphology, Majuli island erosion, sediment load from Eastern Himalayas, and integrated basin management.", ncert: "NCERT Class 11 India Physical Environment (Ch. 3 Drainage) + SEBA Class 9/10 Geography Part-II", link: "./NCERT%20Assam/", flowId: "assam-brahmaputra" },
+      { date: "Assam Special", pdf: "./DNA_Assam/", subj: "Assam", title: "Assam Biodiversity: Kaziranga, Manas & Dibru-Saikhowa", summary: "One-horned rhinoceros conservation, flood-ecology adaptation in Kaziranga, Golden Langur, and Elephant Corridors.", ncert: "NCERT Class 11 India Physical Environment (Ch. 5 Natural Vegetation) + SEBA Class 9/10 Geography Part-II", link: "./NCERT%20Assam/", flowId: "assam-biodiversity" },
+      { date: "Assam Special", pdf: "./DNA_Assam/", subj: "Assam", title: "Ahom Heritage, Charaideo Moidams & Assam History", summary: "600-year Ahom rule, Paik & Khel systems, Battle of Saraighat (1671), Treaty of Yandaboo (1826), and UNESCO World Heritage Charaideo Moidams.", ncert: "NCERT Class 12 Themes in Indian History-II + SEBA Class 9/10 History Part-I (Assam History)", link: "./NCERT%20Assam/", flowId: "assam-culture" },
+      { date: "Assam Special", pdf: "./DNA_Assam/", subj: "Assam", title: "Assam Economy: Tea, Oil, Bamboo & Semiconductor Hub", summary: "GI-tagged Assam Tea, Digboi/Numaligarh refineries, Muga silk, and Tata OSAT semiconductor facility at Jagiroad.", ncert: "NCERT Class 12 India - People and Economy (Ch. 5–6) + SEBA Class 10 Pol Sci & Economics Part-III", link: "./NCERT%20Assam/", flowId: "assam-act-east" }
+    ];
+
+    // Placeholder for dynamically populated DNA_Assam PDFs (updated by script after download finishes)
+    const ASSAM_PDF_FILES = /*ASSAM_PDF_LIST_START*/[{"num": 1, "name": "Week 100.pdf", "path": "./DNA_Assam/Week%20100.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 2, "name": "Week 99.pdf", "path": "./DNA_Assam/Week%2099.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 3, "name": "Week 98.pdf", "path": "./DNA_Assam/Week%2098.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 4, "name": "Week 98_1LUV_R.pdf", "path": "./DNA_Assam/Week%2098_1LUV_R.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 5, "name": "Week 97.pdf", "path": "./DNA_Assam/Week%2097.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 6, "name": "Week 96.pdf", "path": "./DNA_Assam/Week%2096.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 7, "name": "Week 95.pdf", "path": "./DNA_Assam/Week%2095.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 8, "name": "Week 94.pdf", "path": "./DNA_Assam/Week%2094.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 9, "name": "Week 93.pdf", "path": "./DNA_Assam/Week%2093.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 10, "name": "Week 92.pdf", "path": "./DNA_Assam/Week%2092.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 11, "name": "Week 91.pdf", "path": "./DNA_Assam/Week%2091.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 12, "name": "Week 90.pdf", "path": "./DNA_Assam/Week%2090.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 13, "name": "Week 89.pdf", "path": "./DNA_Assam/Week%2089.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 14, "name": "Week 88.pdf", "path": "./DNA_Assam/Week%2088.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 15, "name": "Week 87 (1).pdf", "path": "./DNA_Assam/Week%2087%20%281%29.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 16, "name": "Week 87 (1)_1HJg_9.pdf", "path": "./DNA_Assam/Week%2087%20%281%29_1HJg_9.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 17, "name": "Week 86.pdf", "path": "./DNA_Assam/Week%2086.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 18, "name": "Week 85.pdf", "path": "./DNA_Assam/Week%2085.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 19, "name": "Week 84.pdf", "path": "./DNA_Assam/Week%2084.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 20, "name": "Week 83.pdf", "path": "./DNA_Assam/Week%2083.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 21, "name": "Week 82.pdf", "path": "./DNA_Assam/Week%2082.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 22, "name": "Week 81.pdf", "path": "./DNA_Assam/Week%2081.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 23, "name": "Week 80.pdf", "path": "./DNA_Assam/Week%2080.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 24, "name": "Week 79.pdf", "path": "./DNA_Assam/Week%2079.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 25, "name": "Week 78.pdf", "path": "./DNA_Assam/Week%2078.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 26, "name": "Week 77.pdf", "path": "./DNA_Assam/Week%2077.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 27, "name": "Week 76.pdf", "path": "./DNA_Assam/Week%2076.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 28, "name": "Week 75.pdf", "path": "./DNA_Assam/Week%2075.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 29, "name": "Week 74.pdf", "path": "./DNA_Assam/Week%2074.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 30, "name": "Week 73.pdf", "path": "./DNA_Assam/Week%2073.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 31, "name": "Week 72.pdf", "path": "./DNA_Assam/Week%2072.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 32, "name": "Week 71.pdf", "path": "./DNA_Assam/Week%2071.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 33, "name": "Week 70.pdf", "path": "./DNA_Assam/Week%2070.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 34, "name": "Axom Bisesh Week 69.pdf", "path": "./DNA_Assam/Axom%20Bisesh%20Week%2069.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 35, "name": "Week 68.pdf", "path": "./DNA_Assam/Week%2068.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 36, "name": "Week 67.pdf", "path": "./DNA_Assam/Week%2067.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 37, "name": "Week 66.pdf", "path": "./DNA_Assam/Week%2066.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 38, "name": "Week 65.pdf", "path": "./DNA_Assam/Week%2065.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 39, "name": "Week 64.pdf", "path": "./DNA_Assam/Week%2064.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 40, "name": "Week 63.pdf", "path": "./DNA_Assam/Week%2063.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 41, "name": "Week 62.pdf", "path": "./DNA_Assam/Week%2062.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 42, "name": "Week 61.pdf", "path": "./DNA_Assam/Week%2061.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 43, "name": "Week 60.pdf", "path": "./DNA_Assam/Week%2060.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 44, "name": "Week 59.pdf", "path": "./DNA_Assam/Week%2059.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 45, "name": "Week 58.pdf", "path": "./DNA_Assam/Week%2058.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 46, "name": "Week 57.pdf", "path": "./DNA_Assam/Week%2057.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 47, "name": "Week 56.pdf", "path": "./DNA_Assam/Week%2056.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 48, "name": "Week 55.pdf", "path": "./DNA_Assam/Week%2055.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 49, "name": "Week 54.pdf", "path": "./DNA_Assam/Week%2054.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 50, "name": "Axom Bisesh Week 53.pdf", "path": "./DNA_Assam/Axom%20Bisesh%20Week%2053.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 51, "name": "Week 52.pdf", "path": "./DNA_Assam/Week%2052.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 52, "name": "Week 51.pdf", "path": "./DNA_Assam/Week%2051.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 53, "name": "Week 50.pdf", "path": "./DNA_Assam/Week%2050.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 54, "name": "Week 49.pdf", "path": "./DNA_Assam/Week%2049.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 55, "name": "Week 48.pdf", "path": "./DNA_Assam/Week%2048.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 56, "name": "Week 47.pdf", "path": "./DNA_Assam/Week%2047.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 57, "name": "Week 46.pdf", "path": "./DNA_Assam/Week%2046.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 58, "name": "Week 45.pdf", "path": "./DNA_Assam/Week%2045.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 59, "name": "Week 44.pdf", "path": "./DNA_Assam/Week%2044.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 60, "name": "Week 43.pdf", "path": "./DNA_Assam/Week%2043.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 61, "name": "Week 42.pdf", "path": "./DNA_Assam/Week%2042.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 62, "name": "Week 41.pdf", "path": "./DNA_Assam/Week%2041.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 63, "name": "Week 40.pdf", "path": "./DNA_Assam/Week%2040.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 64, "name": "Week 39.pdf", "path": "./DNA_Assam/Week%2039.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 65, "name": "Week 38.pdf", "path": "./DNA_Assam/Week%2038.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 66, "name": "Axom Bisesh - Week 37.pdf", "path": "./DNA_Assam/Axom%20Bisesh%20-%20Week%2037.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 67, "name": "Week 36.pdf", "path": "./DNA_Assam/Week%2036.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 68, "name": "Week 35.pdf", "path": "./DNA_Assam/Week%2035.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 69, "name": "Week 34.pdf", "path": "./DNA_Assam/Week%2034.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 70, "name": "Week 33.pdf", "path": "./DNA_Assam/Week%2033.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 71, "name": "Week 32.pdf", "path": "./DNA_Assam/Week%2032.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 72, "name": "Week 31.pdf", "path": "./DNA_Assam/Week%2031.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 73, "name": "Week 30.pdf", "path": "./DNA_Assam/Week%2030.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 74, "name": "Week 29.pdf", "path": "./DNA_Assam/Week%2029.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 75, "name": "Week 28.pdf", "path": "./DNA_Assam/Week%2028.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 76, "name": "Week 27.pdf", "path": "./DNA_Assam/Week%2027.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 77, "name": "Week 26.pdf", "path": "./DNA_Assam/Week%2026.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 78, "name": "Week 23.pdf", "path": "./DNA_Assam/Week%2023.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 79, "name": "Week 22.pdf", "path": "./DNA_Assam/Week%2022.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 80, "name": "Week 21.pdf", "path": "./DNA_Assam/Week%2021.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 81, "name": "Week 20.pdf", "path": "./DNA_Assam/Week%2020.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 82, "name": "Week 19.pdf", "path": "./DNA_Assam/Week%2019.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 83, "name": "Week 18.pdf", "path": "./DNA_Assam/Week%2018.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 84, "name": "Week 17.pdf", "path": "./DNA_Assam/Week%2017.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 85, "name": "Week 16.pdf", "path": "./DNA_Assam/Week%2016.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 86, "name": "Week 15.pdf", "path": "./DNA_Assam/Week%2015.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 87, "name": "Week 14.pdf", "path": "./DNA_Assam/Week%2014.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 88, "name": "Week 13.pdf", "path": "./DNA_Assam/Week%2013.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 89, "name": "Week - 12.pdf", "path": "./DNA_Assam/Week%20-%2012.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 90, "name": "Week - 11.pdf", "path": "./DNA_Assam/Week%20-%2011.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 91, "name": "Week 10 WA.pdf", "path": "./DNA_Assam/Week%2010%20WA.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 92, "name": "Week - 9 without ans.pdf", "path": "./DNA_Assam/Week%20-%209%20without%20ans.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 93, "name": "Week 8.pdf", "path": "./DNA_Assam/Week%208.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 94, "name": "Week 7.pdf", "path": "./DNA_Assam/Week%207.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 95, "name": "Assam Week - 6.pdf", "path": "./DNA_Assam/Assam%20Week%20-%206.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 96, "name": "Assam Week - 5.pdf", "path": "./DNA_Assam/Assam%20Week%20-%205.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 97, "name": "Assam Week - 4.pdf", "path": "./DNA_Assam/Assam%20Week%20-%204.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 98, "name": "Assam Week - 3.pdf", "path": "./DNA_Assam/Assam%20Week%20-%203.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 99, "name": "Assam Week - 2 (1).pdf", "path": "./DNA_Assam/Assam%20Week%20-%202%20%281%29.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 100, "name": "Assam bhikekh.pdf", "path": "./DNA_Assam/Assam%20bhikekh.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}, {"num": 101, "name": "à¦à¦¸à¦® à¦¬à¦¿à¦¶à§à¦· Current Affairs Marathon.pdf", "path": "./DNA_Assam/%C3%A0%C2%A6%C2%85%C3%A0%C2%A6%C2%B8%C3%A0%C2%A6%C2%AE%20%C3%A0%C2%A6%C2%AC%C3%A0%C2%A6%C2%BF%C3%A0%C2%A6%C2%B6%C3%A0%C2%A7%C2%87%C3%A0%C2%A6%C2%B7%20Current%20Affairs%20Marathon.pdf", "ref": "NCERT Class 6–12 (Polity, Geography, History, Economy) & SEBA Class 9–10 Assam Social Science"}]/*ASSAM_PDF_LIST_END*/;
+
+    // 3. INTERACTIVE FLOWCHARTS (Mermaid.js)
+    const FLOWCHARTS = [
+      {
+        id: "assam-delimitation",
+        title: "Assam Delimitation & Constitutional Safeguards",
+        sub: "Assam Topics Flowchart × NCERT Polity & SEBA Assam",
+        refs: "NCERT Class 11 Indian Constitution at Work (Ch. 3 & 7) · SEBA Class 9/10 Pol Sci",
+        notes: "Connects the 10 Dec 2026 DNA topic 'Assam and Goa: Concerns over Delimitation' with Constitutional Articles 82, 170, 330–332, and Assam's Sixth Schedule Autonomous Councils.",
+        code: `flowchart TD
+          A["Current Affairs: Assam Delimitation Concerns (10 Dec 2026)"] --> B["Constitutional Basis: Art. 82 & Art. 170"]
+          A --> C["Demographic & Indigenous Representation"]
+          B --> D["Delimitation Commission (Independent Body)"]
+          B --> E["NCERT Class 11: Election & Representation (Ch. 3)"]
+          C --> F["ST/SC Seat Reservation (Art. 330 & 332)"]
+          C --> G["Sixth Schedule Councils: BTR, KAAC, DHAC"]
+          G --> H["NCERT Class 11: Federalism (Ch. 7) & SEBA Class 10 Pol Sci"]
+          D --> I["Balancing Population Ratio vs. Regional Identity"]`
+      },
+      {
+        id: "assam-act-east",
+        title: "Assam & Northeast: Act East, PM-DevINE 2.0 & Connectivity",
+        sub: "Assam Topics Flowchart × NCERT Economy & Geography",
+        refs: "NCERT Class 10 Contemporary India (Ch. 7) · Class 11 Indian Economic Dev · SEBA Class 10 Geography",
+        notes: "Links PM-DevINE 2.0, Sagarmala 2.0, and India–Myanmar Coastal Shipping (10 Dec 2026 DNA) with Assam's inland waterways (NW-2 Brahmaputra) and industrial growth.",
+        code: `flowchart LR
+          A["PM-DevINE 2.0 + Sagarmala 2.0 (10 Dec 2026)"] --> B["NW-2 Brahmaputra & Jogighopa MMLP"]
+          A --> C["India-Myanmar Coastal Shipping & Kaladan"]
+          B --> D["Assam Trade: Tea, Bamboo, Oil, Jagiroad OSAT"]
+          C --> E["Act East Policy: Bay of Bengal to NE India"]
+          D --> F["NCERT Class 12: India People & Economy (Ch. 7-8)"]
+          E --> G["SEBA Class 10 Geography Part-II: Assam Transport & Economy"]`
+      },
+      {
+        id: "assam-brahmaputra",
+        title: "Brahmaputra River System, Floods & Erosion in Assam",
+        sub: "Assam Geography Flowchart × NCERT & SEBA Geography",
+        refs: "NCERT Class 11 India Physical Environment (Ch. 3) · SEBA Class 9/10 Geography Part-II",
+        notes: "Explains the physical geography of the Brahmaputra basin, seasonal monsoon floods, Majuli river island erosion, and disaster mitigation.",
+        code: `flowchart TD
+          A["Origin: Chemayungdung Glacier (Tsangpo in Tibet)"] --> B["U-Turn at Namcha Barwa -> Siang in Arunachal"]
+          B --> C["Enters Assam Valley: Dibang + Lohit = Brahmaputra"]
+          C --> D["High Sediment Load + Gentle Gradient -> Braided Channels"]
+          D --> E["Annual Monsoon Floods & Bank Erosion (Majuli)"]
+          E --> F["Mitigation: Embankments, Dredging, Wetland Restoration"]
+          F --> G["NCERT Class 11: Drainage System (Ch. 3)"]
+          E --> H["SEBA Class 10 Geography: Physiography & Rivers of Assam"]`
+      },
+      {
+        id: "assam-biodiversity",
+        title: "Assam Biodiversity & Flood-Adapted Conservation",
+        sub: "Assam Environment Flowchart × NCERT & SEBA",
+        refs: "NCERT Class 11 India Physical Environment (Ch. 5) · SEBA Class 9/10 Geography Part-II",
+        notes: "Maps Assam's National Parks (Kaziranga, Manas, Orang, Nameri, Dibru-Saikhowa, Raimona, Dehing Patkai) and wildlife conservation.",
+        code: `flowchart TD
+          A["Assam's 7 National Parks & Biosphere Reserves"] --> B["Kaziranga & Pobitora: One-Horned Rhino"]
+          A --> C["Manas: Golden Langur & Pygmy Hog"]
+          A --> D["Dibru-Saikhowa & Dehing Patkai: Rainforest & White-Winged Duck"]
+          B --> E["Annual Flood Pulse -> Nutrient Replenishment + Highlands"]
+          E --> F["Wildlife Protection Act 1972 (M.K. Ranjitsinh Jhala - 7 Dec DNA)"]
+          F --> G["NCERT Class 11: Natural Vegetation (Ch. 5) & SEBA Geography"]`
+      },
+      {
+        id: "assam-culture",
+        title: "Assam History & Cultural Heritage (Ahom to Modern Assam)",
+        sub: "Assam History Flowchart × NCERT & SEBA History",
+        refs: "NCERT Class 12 Themes in Indian History-II · SEBA Class 9/10 History Part-I",
+        notes: "Connects Assam's historical milestones (Ahom administration, Charaideo Moidams, Yandaboo 1826, Freedom Struggle) with NCERT medieval/modern Indian history.",
+        code: `flowchart TD
+          A["1228 CE: Chaolung Sukaphaa Establishes Ahom Kingdom"] --> B["Paik & Khel Socio-Military System"]
+          B --> C["1671 CE: Battle of Saraighat (Lachit Borphukan)"]
+          A --> D["Charaideo Moidams (UNESCO World Heritage)"]
+          C --> E["1826 CE: Treaty of Yandaboo -> British Annexation"]
+          E --> F["Assam in Freedom Struggle (Kanaklata, Gopinath Bordoloi)"]
+          F --> G["NCERT Class 12: Themes in Indian History II & III"]
+          D --> H["SEBA Class 9/10 History Part-I (Assam History)"]`
+      },
+      {
+        id: "delimitation-art3",
+        title: "Delimitation, Gerrymandering & Article 3 State Renaming",
+        sub: "National Polity Flowchart × NCERT Class 11",
+        refs: "NCERT Class 11 Indian Constitution at Work (Ch. 1, 3, 7)",
+        notes: "Covers 1 Dec (Gerrymandering), 4 Dec (Delimitation Package), 10 Dec (Assam & Goa Delimitation), and 11 Dec (West Bengal → Paschimbanga).",
+        code: `flowchart TD
+          A["Electoral & Territorial Restructuring"] --> B["Delimitation (Art. 82 & 170)"]
+          A --> C["State Name/Boundary Change (Art. 3)"]
+          B --> D["Independent Delimitation Commission (Orders Final)"]
+          B --> E["Contrast: Gerrymandering (Packing & Cracking)"]
+          C --> F["State Assembly Resolution (Non-binding) -> President -> Parliament"]
+          F --> G["Simple Majority (Art. 4 - Not Art. 368 Amendment)"]
+          D --> H["NCERT Class 11: Election & Representation (Ch. 3)"]
+          G --> I["NCERT Class 11: Federalism (Ch. 7)"]`
+      },
+      {
+        id: "twin-cyclone",
+        title: "Twin Cyclones, Climate Change & Rising Lightning",
+        sub: "National Geography Flowchart × NCERT Class 11",
+        refs: "NCERT Class 11 Fundamentals of Physical Geography (Ch. 9 & 10)",
+        notes: "Covers 12 Dec (Rare Twin-Cyclone Phenomenon) and 2 Dec (Rising Lightning Activity).",
+        code: `flowchart TD
+          A["Tropical Ocean Warming & MJO Wave"] --> B["Equatorial Rossby Waves Split North & South"]
+          B --> C["Coriolis Force Deflects Winds"]
+          C --> D["Northern Hemisphere: Counter-Clockwise Cyclone"]
+          C --> E["Southern Hemisphere: Clockwise Cyclone"]
+          A --> F["Enhanced Convective Instability -> Cumulonimbus"]
+          F --> G["Charge Separation -> Rising Lightning Activity"]
+          D --> H["NCERT Class 11: Atmospheric Circulation (Ch. 9)"]
+          G --> I["NCERT Class 11: Water in Atmosphere (Ch. 10)"]`
+      },
+      {
+        id: "rbi-mpc",
+        title: "RBI Repo Rate (6%), FPI Single Access Route & Q2 GDP",
+        sub: "National Economy Flowchart × NCERT Class 12 Macroeconomics",
+        refs: "NCERT Class 12 Introductory Macroeconomics (Ch. 2, 3, 6)",
+        notes: "Connects 1 Dec (Q2 GDP), 5 Dec (RBI Repo Rate 6% & SAR for FPI).",
+        code: `flowchart LR
+          A["Q2 FY26-27 GDP & Inflation Dynamics"] --> B["RBI Monetary Policy Committee (MPC)"]
+          B --> C["Raises Repo Rate to 6% (Tightening)"]
+          C --> D["Controls Aggregate Demand & CPI Inflation"]
+          A --> E["RBI Single Access Route (SAR) for FPI"]
+          E --> F["Easier Foreign Portfolio Capital Inflows"]
+          F --> G["Strengthens Capital Account (BoP)"]
+          D --> H["NCERT Class 12 Macro: Money & Banking (Ch. 3)"]
+          G --> I["NCERT Class 12 Macro: Open Economy (Ch. 6)"]`
+      },
+      {
+        id: "high-seas",
+        title: "High Seas Treaty (BBNJ) & Ganga Water Sharing Treaty",
+        sub: "International Relations & Environment × NCERT",
+        refs: "NCERT Class 11 Physical Geography (Ch. 12) · Class 12 Contemporary World Politics",
+        notes: "Connects 11 Dec (High Seas Treaty Ratification & Freedom of Navigation) and 12 Dec (India–Bangladesh Ganga Treaty).",
+        code: `flowchart TD
+          A["International Water & Ocean Governance"] --> B["High Seas Treaty (BBNJ under UNCLOS)"]
+          A --> C["1996 India-Bangladesh Ganga Water Treaty"]
+          B --> D["Marine Protected Areas Beyond National Jurisdiction"]
+          B --> E["Benefit-Sharing of Marine Genetic Resources"]
+          C --> F["Farakka Barrage Lean-Season Allocation (Jan-May)"]
+          D --> G["NCERT Class 11: Oceans & Biodiversity (Ch. 12 & 14)"]
+          F --> H["NCERT Class 11: Drainage (Ch. 3) & Class 12 Politics"]`
+      },
+      {
+        id: "local-gov",
+        title: "Anti-Defection Law (10th Schedule) & Directly Elected Mayors",
+        sub: "Governance & Democracy × NCERT Class 11",
+        refs: "NCERT Class 11 Indian Constitution at Work (Ch. 5 & 8)",
+        notes: "Connects 3 Dec (Parliamentary Whip & Anti-Defection Law) and 9 Dec (Limits of Directly Elected Mayors).",
+        code: `flowchart TD
+          A["Representative Accountability in India"] --> B["Parliament/Assembly: 10th Schedule (1985)"]
+          A --> C["Urban Local Bodies: 74th CAA (1992)"]
+          B --> D["Party Whip Violation -> Disqualification by Speaker"]
+          B --> E["Tension: Party Discipline vs. Legislator Freedom"]
+          C --> F["Directly Elected Mayor vs. State-Appointed Commissioner"]
+          F --> G["Limited Financial & Executive Devolution (3Fs)"]
+          D --> H["NCERT Class 11: Legislature (Ch. 5)"]
+          G --> I["NCERT Class 11: Local Governments (Ch. 8)"]`
+      }
+    ];
+
+    // 4. NCERT & ASSAM BOOK MATRIX
+    const NCERT_MATRIX = [
+      { book: "Class 6: Exploring Society: India and Beyond", src: "NCERT", ch: "History, Geography & Civics Foundations", topics: "Heritage, Governance, Ancient Roots", path: "./NCERT%20Textbooks/Class%2006" },
+      { book: "Class 7–8: Exploring Society (Part I & II)", src: "NCERT", ch: "Medieval India, Resources, Constitution", topics: "UNESCO Heritage, Aravallis, Parliament", path: "./NCERT%20Textbooks/Class%2007" },
+      { book: "Class 9–10: Understanding / Contemporary India, Dem. Politics, Economics", src: "NCERT", ch: "Drainage, Development, Federalism, Lifelines", topics: "UNDP HDR 2026, Sagarmala 2.0, Wildlife", path: "./NCERT%20Textbooks/Class%2010" },
+      { book: "Class 11: Indian Constitution at Work", src: "NCERT", ch: "Ch. 1–8: Rights, Elections, Legislature, Federalism, Local Govts", topics: "Delimitation, Gerrymandering, Anti-Defection, Mayors, Art. 3", path: "./NCERT%20Textbooks/Class%2011/Political%20Science%20-%20Indian%20Constitution%20at%20Work" },
+      { book: "Class 11: Fundamentals of Physical Geography", src: "NCERT", ch: "Ch. 7–14: Atmosphere, Cyclones, Oceans, Biodiversity", topics: "Twin Cyclones, Lightning, Ozone, High Seas Treaty", path: "./NCERT%20Textbooks/Class%2011/Geography%20-%20Fundamentals%20of%20Physical%20Geography" },
+      { book: "Class 11: India Physical Environment", src: "NCERT", ch: "Ch. 2–5: Physiography, Drainage, Climate, Vegetation", topics: "Aravalli 100m Rule, Ganga Treaty, Brahmaputra, IUCN", path: "./NCERT%20Textbooks/Class%2011/Geography%20-%20India%20Physical%20Environment" },
+      { book: "Class 11: Indian Economic Development", src: "NCERT", ch: "Human Capital, Infrastructure, Poverty, Reforms", topics: "PM-DevINE 2.0, NAVYA 2.0, World AIDS Day", path: "./NCERT%20Textbooks/Class%2011/Economics%20-%20Indian%20Economic%20Development" },
+      { book: "Class 12: Introductory Macroeconomics", src: "NCERT", ch: "Ch. 2–6: National Income, Money & Banking, Open Economy", topics: "Q2 GDP Growth, RBI Repo Rate 6%, FPI SAR", path: "./NCERT%20Textbooks/Class%2012/Economics%20-%20Introductory%20Macroeconomics" },
+      { book: "Class 12: Contemporary World Politics & Politics in India", src: "NCERT", ch: "Regional Centres, Security, External Relations", topics: "IORA Delhi Communiqué, Freedom of Navigation, Navy Day", path: "./NCERT%20Textbooks/Class%2012/Political%20Science%20-%20Contemporary%20World%20Politics" },
+      { book: "Class 12: Themes in Indian History (I, II, III)", src: "NCERT", ch: "Ancient, Medieval & Modern Constitutional Framing", topics: "Mahaparinirvan Diwas, UNESCO Henna, Biennale", path: "./NCERT%20Textbooks/Class%2012/History%20-%20Themes%20in%20Indian%20History-III" },
+      { book: "SEBA Class 9 & 10: Social Science Part-I (History)", src: "Assam SEBA", ch: "Assam History, Ahom Kingdom, Freedom Movement in Assam", topics: "Assam Cultural Heritage, Charaideo, APSC History", path: "./NCERT%20Assam/" },
+      { book: "SEBA Class 9 & 10: Social Science Part-II (Geography)", src: "Assam SEBA", ch: "Geography of Assam, Brahmaputra Basin, Resources", topics: "Assam Floods, Kaziranga, NW-2 Waterways, Oil & Tea", path: "./NCERT%20Assam/" },
+      { book: "SEBA Class 9 & 10: Social Science Part-III (Pol Sci & Econ)", src: "Assam SEBA", ch: "Indian Democracy, Local Governance, Assam Economy", topics: "Assam Delimitation, Sixth Schedule, PM-DevINE 2.0", path: "./NCERT%20Assam/" }
+    ];
+
+    // Badge helper
+    function getBadgeClass(subj) {
+      if (subj === "Polity") return "b-polity";
+      if (subj === "Geography") return "b-geo";
+      if (subj === "Economy") return "b-econ";
+      if (subj === "IR") return "b-ir";
+      if (subj === "History") return "b-hist";
+      if (subj === "SciTech") return "b-sci";
+      return "b-assam";
+    }
+
+    function renderCards(list, containerId) {
+      const el = document.getElementById(containerId);
+      if (!list.length) {
+        el.innerHTML = `<p style="color:var(--text-muted);">No matching topics found.</p>`;
+        return;
+      }
+      el.innerHTML = list.map(t => `
+        <article class="card">
+          <div class="card-top">
+            <span class="badge ${getBadgeClass(t.subj)}">${t.subj}</span>
+            <span class="date-tag">${t.date}</span>
+          </div>
+          <h3>${t.title}</h3>
+          <p>${t.summary}</p>
+          <div class="ncert-ref">
+            <strong>NCERT / Book Link:</strong>
+            <a href="${t.link}" target="_blank">${t.ncert}</a>
+          </div>
+          <div class="card-footer">
+            <a href="${t.pdf}" target="_blank">Open Source PDF &rarr;</a>
+            ${t.flowId ? `<button class="btn" onclick="openFlow('${t.flowId}')">View Flowchart</button>` : ""}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById("tab-" + tab).classList.remove("hidden");
+        if (tab === "flowcharts") renderCurrentFlow();
+      });
+    });
+
+    // National filter & search
+    let activeSubj = "ALL";
+    function updateNational() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = NATIONAL_TOPICS.filter(t => {
+        const matchSubj = activeSubj === "ALL" || t.subj === activeSubj;
+        const matchQ = !q || (t.title + " " + t.summary + " " + t.ncert + " " + t.date).toLowerCase().includes(q);
+        return matchSubj && matchQ;
+      });
+      renderCards(filtered, "nationalGrid");
+    }
+    document.querySelectorAll("#nationalFilters .chip").forEach(c => {
+      c.addEventListener("click", () => {
+        document.querySelectorAll("#nationalFilters .chip").forEach(x => x.classList.remove("active"));
+        c.classList.add("active");
+        activeSubj = c.dataset.subj;
+        updateNational();
+      });
+    });
+
+    // Assam PDFs table
+    function renderAssam() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const curFiltered = ASSAM_CURATED.filter(t => !q || (t.title + " " + t.summary + " " + t.ncert).toLowerCase().includes(q));
+      renderCards(curFiltered, "assamGrid");
+
+      const rows = ASSAM_PDF_FILES.filter(f => !q || (f.name + " " + f.ref).toLowerCase().includes(q));
+      document.getElementById("assamPdfTable").innerHTML = rows.map(f => `
+        <tr>
+          <td>${f.num}</td>
+          <td><strong>${f.name}</strong></td>
+          <td>${f.ref}</td>
+          <td><a href="${f.path}" target="_blank">Open PDF</a></td>
+        </tr>
+      `).join("");
+      if (ASSAM_PDF_FILES.length > 1) {
+        document.getElementById("statAssam").textContent = ASSAM_PDF_FILES.length;
+      }
+    }
+
+    // Matrix
+    function renderMatrix() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const rows = NCERT_MATRIX.filter(r => !q || (r.book + " " + r.ch + " " + r.topics).toLowerCase().includes(q));
+      document.getElementById("ncertMatrixBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.book}</strong></td>
+          <td><span class="badge ${r.src === 'NCERT' ? 'b-polity' : 'b-assam'}">${r.src}</span></td>
+          <td>${r.ch}</td>
+          <td>${r.topics}</td>
+          <td><a href="${r.path}" target="_blank">Open Folder</a></td>
+        </tr>
+      `).join("");
+    }
+
+    // Flowcharts
+    let currentFlowId = FLOWCHARTS[0].id;
+    function initFlowSidebar() {
+      document.getElementById("flowSidebar").innerHTML = FLOWCHARTS.map(f => `
+        <button class="flow-item ${f.id === currentFlowId ? 'active' : ''}" onclick="selectFlow('${f.id}')">
+          ${f.title}
+          <small>${f.sub}</small>
+        </button>
+      `).join("");
+    }
+    window.selectFlow = function(id) {
+      currentFlowId = id;
+      initFlowSidebar();
+      renderCurrentFlow();
+    };
+    window.openFlow = function(id) {
+      currentFlowId = id;
+      document.querySelector('.tab-btn[data-tab="flowcharts"]').click();
+      initFlowSidebar();
+      renderCurrentFlow();
+    };
+    async function renderCurrentFlow() {
+      const f = FLOWCHARTS.find(x => x.id === currentFlowId) || FLOWCHARTS[0];
+      document.getElementById("flowTitle").textContent = f.title;
+      document.getElementById("flowSub").textContent = f.sub;
+      document.getElementById("flowRefs").innerHTML = `<span class="badge b-assam">${f.refs}</span>`;
+      document.getElementById("flowNotes").textContent = f.notes;
+      const box = document.getElementById("mermaidContainer");
+      if (window.mermaid) {
+        try {
+          const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+          mermaid.initialize({ startOnLoad: false, theme: isDark ? "dark" : "default", securityLevel: "loose" });
+          const { svg } = await mermaid.render("mmd-" + Date.now(), f.code);
+          box.innerHTML = svg;
+        } catch (e) {
+          box.innerHTML = `<pre style="text-align:left;white-space:pre-wrap;">${f.code}</pre>`;
+        }
+      } else {
+        box.innerHTML = `<pre style="text-align:left;white-space:pre-wrap;">${f.code}</pre>`;
+      }
+    }
+
+    // Search & Theme
+    document.getElementById("searchInput").addEventListener("input", () => {
+      updateNational();
+      renderAssam();
+      renderMatrix();
+    });
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+      if (!document.getElementById("tab-flowcharts").classList.contains("hidden")) {
+        renderCurrentFlow();
+      }
+    });
+
+    // Init
+    updateNational();
+    renderAssam();
+    renderMatrix();
+    initFlowSidebar();
+  </script>
+</body>
+</html>
