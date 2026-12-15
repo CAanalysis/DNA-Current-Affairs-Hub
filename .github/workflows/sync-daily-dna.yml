@@ -1,0 +1,47 @@
+name: Auto-Sync Daily SPM DNA (National & Assam)
+
+on:
+  schedule:
+    # Measured SPM IAS Academy YouTube release schedule (IST):
+    # - National Daily DNA: Mon–Sat ~8:05–9:30 AM IST (no National DNA on Sundays)
+    #   -> Run at 10:00 AM IST (04:30 UTC) + 2:00 PM IST (08:30 UTC) catch-up
+    - cron: "30 4 * * 1-6"
+    - cron: "30 8 * * 1-6"
+    # - Assam Weekly DNA (অসম বিশেষ): Every Sunday at 11:00 AM IST
+    #   -> Run at 11:30 AM IST (06:00 UTC) + 3:00 PM IST (09:30 UTC) catch-up
+    - cron: "0 6 * * 0"
+    - cron: "30 9 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-dna:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install sync dependencies
+        run: pip install --upgrade yt-dlp requests pypdf
+
+      - name: Fetch latest SPM National & Assam DNA and update data.js
+        run: python3 scripts/sync_spm_dna.py --no-save-pdfs --nat-limit 12 --assam-limit 6
+
+      - name: Commit and push updated data.js
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js index.html scripts/sync_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto-sync SPM DNA ($(date -u '+%Y-%m-%d'))"
+            git push
+          else
+            echo "No new DNA topics to commit."
+          fi

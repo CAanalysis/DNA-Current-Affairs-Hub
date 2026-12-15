@@ -2,23 +2,29 @@
   "use strict";
 
   const STORAGE_REVISED_KEY = "dna_hub_revised_sections_v1";
+  const STORAGE_THEME_KEY = "dna_hub_theme_v1";
 
   let curMode = "national"; // 'national' | 'assam'
   let curSubj = "Polity";
   let curNatRange = "2026-12"; // '2026-12' | '2026-11' | '2026-10' | 'q3' | 'q2' | 'q1' | 'all'
   let curAssamRange = "81-100"; // '81-100' | '61-80' | '41-60' | '21-40' | '1-20' | 'all'
-  let curView = "flow"; // 'flow' | 'notes'
+  let curView = window.innerWidth <= 768 ? "tree" : "flow"; // 'tree' | 'flow' | 'notes'
   let sidebarGroupMode = "day"; // 'day' | 'pillar'
-  let sidebarSortAsc = false; // false = most recent first (top)
+  let treeGroupMode = "pillar"; // 'pillar' | 'day'
+  let sidebarSortAsc = false; // false = most recent first
   let activeTopicId = null;
-  let expandedTopics = new Set(); // Topics whose single "News & Highlights" box is open
-  let openDeepNodes = new Set(); // Specific Level-4 deep-dive branch IDs (`${tid}__sec_${idx}` or `${tid}__mcq`)
-  let expandedMetaNodes = new Set(); // Root / Pillar / Related Group boxes expanded for full conceptual notes
+  let expandedTopics = new Set(); // Topics whose "News & Highlights" box is open
+  let openDeepNodes = new Set(); // Specific Level-4 deep-dive branch IDs
+  let expandedMetaNodes = new Set(); // Root / Pillar / Related Group boxes expanded
+  let collapsedTreePillars = new Set();
+  let collapsedTreeClusters = new Set();
   let expandedLongSummaries = new Set();
+  let treeOverviewOpen = false;
   let singleFocusMode = true;
   let revisedSections = loadRevisedSections();
+  let lastCanvasDragMoved = false;
 
-  const MIN_ZOOM = 0.25;
+  const MIN_ZOOM = 0.12;
   const MAX_ZOOM = 2.2;
   const cam = { tx: 30, ty: 30, zoom: 0.9 };
   let animFrameId = null;
@@ -38,6 +44,37 @@
       localStorage.setItem(STORAGE_REVISED_KEY, JSON.stringify([...revisedSections]));
     } catch {
       // Ignore storage quota errors
+    }
+  }
+
+  function applyTheme(theme) {
+    const t = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", t);
+    const toggleBtn = document.getElementById("themeToggle");
+    if (toggleBtn) {
+      toggleBtn.textContent = t === "dark" ? "☀️" : "🌙";
+      toggleBtn.title = t === "dark" ? "Switch to Light theme" : "Switch to Dark theme";
+    }
+    const meta = document.getElementById("metaThemeColor");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#0b1020" : "#f4f7fb");
+    try {
+      localStorage.setItem(STORAGE_THEME_KEY, t);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(STORAGE_THEME_KEY);
+    } catch {
+      saved = null;
+    }
+    if (saved === "light" || saved === "dark") {
+      applyTheme(saved);
+    } else {
+      applyTheme("dark");
     }
   }
 
@@ -88,6 +125,10 @@
       .replace(/Week\s+(\d+)/i, "Wk $1");
   }
 
+  function isMobileScreen() {
+    return window.innerWidth <= 768;
+  }
+
   function isMobileViewport() {
     const vp = document.getElementById("flowViewport");
     return (vp ? vp.clientWidth : window.innerWidth) < 760;
@@ -97,24 +138,107 @@
     return curMode === "national" ? NATIONAL_TOPICS : ASSAM_TOPICS;
   }
 
-  const NAT_RANGES = [
-    { key: "2026-12", label: "Dec 2026", min: "2026-12-01", max: "2026-12-31" },
-    { key: "2026-11", label: "Nov 2026", min: "2026-11-01", max: "2026-11-30" },
-    { key: "2026-10", label: "Oct 2026", min: "2026-10-01", max: "2026-10-31" },
-    { key: "q3", label: "Jul–Sep", min: "2026-07-01", max: "2026-09-30" },
-    { key: "q2", label: "Apr–Jun", min: "2026-04-01", max: "2026-06-30" },
-    { key: "q1", label: "Jan–Mar", min: "2026-01-01", max: "2026-03-31" },
-    { key: "all", label: "All 2026", min: "2000-01-01", max: "2099-12-31" }
-  ];
+  // Pre-build lowercase search text once on boot for instant zero-lag search
+  function buildSearchIndex() {
+    const indexTopic = t => {
+      const secText = (t.sections || [])
+        .map(s => `${s.heading || ""} ${(s.bullets || []).join(" ")}`)
+        .join(" ");
+      t._searchBlob = (
+        `${t.title || ""} ${t.date || ""} ${t.pillar || ""} ${t.cluster || ""} ${t.syllabus || ""} ${t.source || ""} ${secText} ${t.question || ""}`
+      ).toLowerCase();
+    };
+    NATIONAL_TOPICS.forEach(indexTopic);
+    ASSAM_TOPICS.forEach(indexTopic);
+  }
 
-  const ASSAM_RANGES = [
-    { key: "81-100", label: "Wk 81–100", min: 81, max: 100 },
-    { key: "61-80", label: "Wk 61–80", min: 61, max: 80 },
-    { key: "41-60", label: "Wk 41–60", min: 41, max: 60 },
-    { key: "21-40", label: "Wk 21–40", min: 21, max: 40 },
-    { key: "1-20", label: "Wk 1–20", min: 1, max: 20 },
-    { key: "all", label: "All 1–100", min: 1, max: 999 }
-  ];
+  const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let NAT_RANGES = [];
+  let ASSAM_RANGES = [];
+
+  function buildDynamicRanges() {
+    // National ranges: latest 3 individual months + earlier quarters + All
+    const months = new Set();
+    const years = new Set();
+    for (const t of NATIONAL_TOPICS) {
+      if (t.isoDate && /^\d{4}-\d{2}/.test(t.isoDate)) {
+        months.add(t.isoDate.slice(0, 7));
+        years.add(t.isoDate.slice(0, 4));
+      }
+    }
+    const sortedMonths = [...months].sort().reverse();
+    const natList = [];
+    for (const ym of sortedMonths.slice(0, 3)) {
+      const [y, m] = ym.split("-").map(Number);
+      natList.push({
+        key: ym,
+        label: `${SHORT_MONTHS[m - 1]} ${y}`,
+        min: `${ym}-01`,
+        max: `${ym}-31`
+      });
+    }
+    const covered = new Set(sortedMonths.slice(0, 3));
+    const olderQuarters = [
+      { key: "q4-2026", label: "Oct–Dec 26", min: "2026-10-01", max: "2026-12-31", months: ["2026-10", "2026-11", "2026-12"] },
+      { key: "q3-2026", label: "Jul–Sep 26", min: "2026-07-01", max: "2026-09-30", months: ["2026-07", "2026-08", "2026-09"] },
+      { key: "q2-2026", label: "Apr–Jun 26", min: "2026-04-01", max: "2026-06-30", months: ["2026-04", "2026-05", "2026-06"] },
+      { key: "q1-2026", label: "Jan–Mar 26", min: "2026-01-01", max: "2026-03-31", months: ["2026-01", "2026-02", "2026-03"] }
+    ];
+    for (const q of olderQuarters) {
+      if (q.months.some(m => months.has(m) && !covered.has(m))) {
+        natList.push({ key: q.key, label: q.label, min: q.min, max: q.max });
+      }
+    }
+    const yrSorted = [...years].sort();
+    const yrLabel = yrSorted.length > 1 ? `${yrSorted[0]}–${yrSorted[yrSorted.length - 1]}` : (yrSorted[0] || "2026");
+    natList.push({ key: "all", label: `All ${yrLabel}`, min: "2000-01-01", max: "2099-12-31" });
+    NAT_RANGES = natList;
+    if (NAT_RANGES.length && !NAT_RANGES.some(r => r.key === curNatRange)) {
+      curNatRange = NAT_RANGES[0].key;
+    }
+
+    // Assam ranges: dynamic 20-week buckets up to max week present
+    let maxWk = 100;
+    for (const t of ASSAM_TOPICS) {
+      const wk = parseDateOrder(t.date, t);
+      if (wk > maxWk && wk < 1000) maxWk = wk;
+    }
+    const topBucketEnd = Math.ceil(maxWk / 20) * 20;
+    const assamList = [];
+    for (let end = topBucketEnd; end >= 20; end -= 20) {
+      const start = end - 19;
+      assamList.push({ key: `${start}-${end}`, label: `Wk ${start}–${end}`, min: start, max: end });
+    }
+    assamList.push({ key: "all", label: `All 1–${maxWk}`, min: 1, max: 9999 });
+    ASSAM_RANGES = assamList;
+    if (ASSAM_RANGES.length && !ASSAM_RANGES.some(r => r.key === curAssamRange)) {
+      curAssamRange = ASSAM_RANGES[0].key;
+    }
+  }
+
+  function updateModeTabLabels() {
+    const natBtn = document.getElementById("modeNationalBtn");
+    const assamBtn = document.getElementById("modeAssamBtn");
+    const compact = window.innerWidth <= 520;
+    let maxWk = 100;
+    for (const t of ASSAM_TOPICS) {
+      const wk = parseDateOrder(t.date, t);
+      if (wk > maxWk && wk < 1000) maxWk = wk;
+    }
+    const natYears = [...new Set(NATIONAL_TOPICS.map(t => (t.isoDate || "").slice(0, 4)).filter(Boolean))].sort();
+    const yrSpan = natYears.length > 1 ? `${natYears[0]}–${natYears[natYears.length - 1]}` : (natYears[0] || "2026");
+
+    if (natBtn) {
+      natBtn.textContent = compact
+        ? `Nation_DNA (${NATIONAL_TOPICS.length.toLocaleString()})`
+        : `Nation_DNA (${NATIONAL_TOPICS.length.toLocaleString()} Topics · ${yrSpan})`;
+    }
+    if (assamBtn) {
+      assamBtn.textContent = compact
+        ? `Assam_DNA (${ASSAM_TOPICS.length.toLocaleString()})`
+        : `Assam_DNA (${ASSAM_TOPICS.length.toLocaleString()} Topics · Wk 1–${maxWk})`;
+    }
+  }
 
   function matchesActiveRange(t) {
     if (curMode === "national") {
@@ -131,21 +255,18 @@
     return wk >= r.min && wk <= r.max;
   }
 
+  function getSearchQuery() {
+    const el = document.getElementById("searchInput");
+    return el ? el.value.trim().toLowerCase() : "";
+  }
+
   function topicMatchesQuery(t, q) {
     if (!q) return true;
-    const blob = (
-      t.title + " " +
-      t.date + " " +
-      t.pillar + " " +
-      (t.cluster || "") + " " +
-      JSON.stringify(t.sections) + " " +
-      (t.question || "")
-    ).toLowerCase();
-    return blob.includes(q);
+    return (t._searchBlob || "").includes(q);
   }
 
   function getFilteredTopics() {
-    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const q = getSearchQuery();
     return getTopicPool().filter(t => {
       if (t.subj !== curSubj) return false;
       if (!q) return matchesActiveRange(t);
@@ -161,20 +282,34 @@
     });
   }
 
+  function getQuestionTypeLabel(q) {
+    const str = String(q || "");
+    if (/\b(\d+\s*marks|\d+\s*words|mains\s+practice|mains\s+question)\b/i.test(str)) {
+      return "Mains Question";
+    }
+    if (/\b(prelims|consider the following|which of the (?:above|statements)|select the correct|only\s+1|only\s+2|a\.\s+1\s|b\.\s+2\s)\b/i.test(str)) {
+      return "Practice MCQ";
+    }
+    if (/\b(discuss|critically\s+(?:examine|analyze|evaluate)|comment|elucidate|identify challenges)\b/i.test(str)) {
+      return "Mains Question";
+    }
+    return "Practice Question";
+  }
+
   /**
    * Splits sections into:
-   * - summarySections: shown inside the ONE initial "What's in News & Key Highlights" box
+   * - summarySections: shown inside the initial "What's in News & Key Highlights" box
    * - deepSections: deeper background/provisions opened individually on click
    */
   function splitTopicSections(topic) {
-    const newsRegex = /(what is the news|current news|current context|why in news)/i;
-    const highlightRegex = /(key highlights|infographic)/i;
+    const newsRegex = /(what(?:'s|’s|\s+is)\s+(?:the\s+)?news|current\s+news|current\s+context|why\s+in\s+news)/i;
+    const highlightRegex = /(key\s+highlights|highlights|infographic)/i;
 
     const newsSecs = [];
     const highlightSecs = [];
     const deepSecs = [];
 
-    topic.sections.forEach((sec, idx) => {
+    (topic.sections || []).forEach((sec, idx) => {
       const item = { sec, idx };
       if (newsRegex.test(sec.heading)) newsSecs.push(item);
       else if (highlightRegex.test(sec.heading)) highlightSecs.push(item);
@@ -182,7 +317,7 @@
     });
 
     let summarySections = [...newsSecs, ...highlightSecs];
-    if (!summarySections.length && topic.sections.length) {
+    if (!summarySections.length && topic.sections && topic.sections.length) {
       summarySections = [{ sec: topic.sections[0], idx: 0 }];
       deepSecs.shift();
     }
@@ -190,11 +325,22 @@
     return { summarySections, deepSections: deepSecs };
   }
 
+  function getTopicRevisedProgress(topic) {
+    const { deepSections } = splitTopicSections(topic);
+    const total = deepSections.length + 1; // summary + deep sections
+    let done = revisedSections.has(`${topic.id}__summary`) ? 1 : 0;
+    for (const d of deepSections) {
+      if (revisedSections.has(`${topic.id}__sec_${d.idx}`)) done++;
+    }
+    return { done, total };
+  }
+
   function openMobileDrawer(open) {
     const sb = document.getElementById("topicSidebar");
     const bd = document.getElementById("drawerBackdrop");
     sb.classList.toggle("mobile-open", open);
     bd.classList.toggle("hidden", !open);
+    document.body.style.overflow = open ? "hidden" : "";
   }
 
   let toastTimer = null;
@@ -204,7 +350,7 @@
     el.textContent = msg;
     el.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
   }
 
   function buildGeminiPrompt(topic, subHeading = "") {
@@ -239,17 +385,72 @@
     window.open("https://gemini.google.com/app", "_blank", "noopener");
   }
 
+  function getHierarchyExplanations() {
+    return typeof HIERARCHY_EXPLANATIONS !== "undefined"
+      ? HIERARCHY_EXPLANATIONS
+      : { subjects: {}, pillars: {}, clusters: {} };
+  }
+
+  function setRangeFilter(kind, rangeKey) {
+    if (kind === "national") curNatRange = rangeKey;
+    else curAssamRange = rangeKey;
+    // Clear search if user taps a range chip explicitly
+    const searchEl = document.getElementById("searchInput");
+    if (searchEl && searchEl.value.trim()) {
+      searchEl.value = "";
+      updateSearchUiState();
+      renderSubtabs();
+    }
+    activeTopicId = null;
+    expandedTopics.clear();
+    openDeepNodes.clear();
+    expandedMetaNodes.clear();
+    renderMobileRangeBar();
+    renderView({ fitOnRender: true });
+  }
+
+  function renderMobileRangeBar() {
+    const bar = document.getElementById("mobileRangeBar");
+    const strip = document.getElementById("quickFilterStrip");
+    const scopePill = document.getElementById("searchScopePill");
+    const hasQ = Boolean(getSearchQuery());
+
+    if (strip) strip.classList.toggle("has-search-notice", hasQ);
+    if (scopePill) scopePill.classList.toggle("hidden", !hasQ);
+    if (!bar) return;
+
+    const list = curMode === "assam" ? ASSAM_RANGES : NAT_RANGES;
+    const activeKey = curMode === "assam" ? curAssamRange : curNatRange;
+    const kind = curMode === "assam" ? "assam" : "national";
+
+    bar.classList.toggle("is-search-overridden", hasQ);
+    bar.innerHTML = list
+      .map(r => `<button class="wk-chip ${activeKey === r.key ? "active" : ""}" data-rangekind="${kind}" data-range="${r.key}">${r.label}</button>`)
+      .join("");
+
+    bar.querySelectorAll("[data-range]").forEach(btn => {
+      btn.addEventListener("click", () => setRangeFilter(btn.dataset.rangekind, btn.dataset.range));
+    });
+  }
+
+  function updateSearchUiState() {
+    const q = getSearchQuery();
+    const clearBtn = document.getElementById("searchClearBtn");
+    if (clearBtn) clearBtn.classList.toggle("hidden", !q);
+    renderMobileRangeBar();
+  }
+
   function renderSubtabs() {
     const bar = document.getElementById("subtabBar");
     const defs = SUBJECT_DEFS[curMode];
-    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const q = getSearchQuery();
     const pool = getTopicPool();
     const html = defs
       .map(d => {
         const countBadge = q
           ? ` (${pool.filter(t => t.subj === d.key && topicMatchesQuery(t, q)).length})`
           : "";
-        return `<button class="subtab-btn ${curSubj === d.key ? "active" : ""}" data-subj="${escapeHtml(d.key)}">${escapeHtml(d.label)}${countBadge}</button>`;
+        return `<button class="subtab-btn ${curSubj === d.key ? "active" : ""}" data-subj="${escapeHtml(d.key)}" role="tab" aria-selected="${curSubj === d.key}">${escapeHtml(d.label)}${countBadge}</button>`;
       })
       .join("");
     bar.innerHTML = html;
@@ -260,6 +461,8 @@
         expandedTopics.clear();
         openDeepNodes.clear();
         expandedMetaNodes.clear();
+        collapsedTreePillars.clear();
+        collapsedTreeClusters.clear();
         renderSubtabs();
         renderView({ fitOnRender: true });
       });
@@ -270,6 +473,7 @@
     const sb = document.getElementById("topicSidebar");
     const def = SUBJECT_DEFS[curMode].find(x => x.key === curSubj) || { label: curSubj };
     const ordered = getOrderedTopics(topics);
+    const hasQ = Boolean(getSearchQuery());
 
     const groups = new Map();
     for (const t of ordered) {
@@ -281,7 +485,7 @@
     let html = `
       <div class="sidebar-title">
         <span>${escapeHtml(def.label)} (${topics.length})</span>
-        <button class="btn sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close drawer">✕</button>
+        <button class="btn sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close topic drawer">✕</button>
       </div>
       <div class="sidebar-controls">
         <div class="seg-group">
@@ -291,11 +495,11 @@
         <button class="btn" id="sortOrderBtn" title="Toggle chronological order">${sidebarSortAsc ? "↑ Oldest" : "↓ Latest"}</button>
       </div>
       ${curMode === "assam" ? `
-        <div class="week-range-bar" role="group" aria-label="Assam week filter">
+        <div class="week-range-bar ${hasQ ? "is-search-overridden" : ""}" role="group" aria-label="Assam week filter">
           ${ASSAM_RANGES.map(r => `<button class="wk-chip ${curAssamRange === r.key ? "active" : ""}" data-rangekind="assam" data-range="${r.key}">${r.label}</button>`).join("")}
         </div>
       ` : `
-        <div class="week-range-bar" role="group" aria-label="National month filter">
+        <div class="week-range-bar ${hasQ ? "is-search-overridden" : ""}" role="group" aria-label="National month filter">
           ${NAT_RANGES.map(r => `<button class="wk-chip ${curNatRange === r.key ? "active" : ""}" data-rangekind="national" data-range="${r.key}">${r.label}</button>`).join("")}
         </div>
       `}
@@ -311,11 +515,14 @@
           const isAct = activeTopicId === t.id;
           const { deepSections } = splitTopicSections(t);
           const extraCount = deepSections.length + (t.question ? 1 : 0);
+          const prog = getTopicRevisedProgress(t);
           const statusLabel = isExp
             ? "Open"
-            : extraCount > 0
-              ? `News + ${extraCount}`
-              : "News";
+            : prog.done > 0
+              ? `✓ ${prog.done}/${prog.total}`
+              : extraCount > 0
+                ? `News + ${extraCount}`
+                : "News";
 
           html += `
             <button class="side-topic ${isAct ? "active" : ""} ${isExp ? "is-expanded" : ""}" data-tid="${escapeHtml(t.id)}">
@@ -349,18 +556,7 @@
       renderView({ fitOnRender: false });
     });
     sb.querySelectorAll("[data-range]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (btn.dataset.rangekind === "national") {
-          curNatRange = btn.dataset.range;
-        } else {
-          curAssamRange = btn.dataset.range;
-        }
-        activeTopicId = null;
-        expandedTopics.clear();
-        openDeepNodes.clear();
-        expandedMetaNodes.clear();
-        renderView({ fitOnRender: true });
-      });
+      btn.addEventListener("click", () => setRangeFilter(btn.dataset.rangekind, btn.dataset.range));
     });
     sb.querySelectorAll(".side-topic").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -370,21 +566,10 @@
     });
   }
 
-  function handleSidebarTopicClick(topicId) {
-    if (curView === "notes") {
-      activeTopicId = topicId;
-      renderSidebar(getFilteredTopics());
-      renderLinearNotes(getFilteredTopics());
-      const card = document.getElementById("topic-" + topicId);
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-
-    const alreadyOpen = expandedTopics.has(topicId);
-    if (alreadyOpen) {
-      closeTopic(topicId);
-      return;
-    }
+  function ensureTopicOpenInActiveView(topicId) {
+    const topics = getFilteredTopics();
+    const target = topics.find(t => t.id === topicId);
+    if (!target) return;
 
     if (singleFocusMode) {
       expandedTopics.clear();
@@ -393,10 +578,50 @@
     expandedTopics.add(topicId);
     activeTopicId = topicId;
 
-    const topics = getFilteredTopics();
-    renderSidebar(topics);
-    renderFlowchart(topics, { preserveCamera: true });
-    focusTopicSubtree(topicId);
+    if (curView === "tree") {
+      // Ensure parent pillar & cluster are uncollapsed
+      collapsedTreePillars.delete(`${curSubj}:${target.pillar}`);
+      collapsedTreeClusters.delete(`${curSubj}:${target.pillar}:${target.cluster || target.pillar}`);
+      renderSidebar(topics);
+      renderTreeFlow(topics);
+      requestAnimationFrame(() => {
+        const el = document.getElementById("tree-topic-" + topicId);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } else if (curView === "flow") {
+      renderSidebar(topics);
+      renderFlowchart(topics, { preserveCamera: true });
+      focusTopicSubtree(topicId);
+    } else {
+      renderSidebar(topics);
+      renderLinearNotes(topics);
+      const card = document.getElementById("topic-" + topicId);
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function handleSidebarTopicClick(topicId) {
+    if (curView === "notes") {
+      activeTopicId = topicId;
+      const topics = getFilteredTopics();
+      renderSidebar(topics);
+      renderLinearNotes(topics);
+      const card = document.getElementById("topic-" + topicId);
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
+    if (curView === "tree") {
+      ensureTopicOpenInActiveView(topicId);
+      return;
+    }
+
+    const alreadyOpen = expandedTopics.has(topicId);
+    if (alreadyOpen) {
+      closeTopic(topicId);
+      return;
+    }
+    ensureTopicOpenInActiveView(topicId);
   }
 
   function closeTopic(topicId) {
@@ -409,9 +634,13 @@
     }
     const topics = getFilteredTopics();
     renderSidebar(topics);
-    renderFlowchart(topics, { preserveCamera: true });
-    if (!expandedTopics.size) {
-      fitAll({ animate: true });
+    if (curView === "tree") {
+      renderTreeFlow(topics);
+    } else if (curView === "flow") {
+      renderFlowchart(topics, { preserveCamera: true });
+      if (!expandedTopics.size) {
+        fitAll({ animate: true });
+      }
     }
   }
 
@@ -419,49 +648,49 @@
     if (expandedTopics.has(topicId)) {
       closeTopic(topicId);
     } else {
-      if (singleFocusMode) {
-        expandedTopics.clear();
-        openDeepNodes.clear();
-      }
-      expandedTopics.add(topicId);
-      activeTopicId = topicId;
-      const topics = getFilteredTopics();
-      renderSidebar(topics);
-      renderFlowchart(topics, { preserveCamera: true });
-      focusTopicSubtree(topicId);
+      ensureTopicOpenInActiveView(topicId);
     }
   }
 
   function toggleDeepBranch(topicId, branchId) {
     const opening = !openDeepNodes.has(branchId);
-    if (opening) {
-      openDeepNodes.add(branchId);
-    } else {
-      openDeepNodes.delete(branchId);
-    }
+    if (opening) openDeepNodes.add(branchId);
+    else openDeepNodes.delete(branchId);
+
     const topics = getFilteredTopics();
-    renderFlowchart(topics, { preserveCamera: true });
-    if (opening) {
-      focusTopicSubtree(topicId, branchId);
-    } else {
-      focusTopicSubtree(topicId);
+    if (curView === "tree") {
+      renderTreeFlow(topics);
+      if (opening) {
+        requestAnimationFrame(() => {
+          const el = document.getElementById("tree-deep-" + branchId);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      }
+      return;
     }
+
+    renderFlowchart(topics, { preserveCamera: true });
+    if (opening) focusTopicSubtree(topicId, branchId);
+    else focusTopicSubtree(topicId);
   }
 
   function updateToolbarButtons() {
     const accBtn = document.getElementById("toggleAccordionBtn");
-    accBtn.textContent = `One at a Time: ${singleFocusMode ? "On" : "Off"}`;
-    accBtn.classList.toggle("active-toggle", singleFocusMode);
+    if (accBtn) {
+      accBtn.textContent = `One at a Time: ${singleFocusMode ? "On" : "Off"}`;
+      accBtn.classList.toggle("active-toggle", singleFocusMode);
+    }
   }
 
   function updateStatusPill(topics) {
     const pill = document.getElementById("flowStatusPill");
+    if (!pill) return;
     if (activeTopicId) {
       const t = topics.find(x => x.id === activeTopicId);
       if (t) {
         const openCount = [...openDeepNodes].filter(id => id.startsWith(t.id + "__")).length;
         const stateText = expandedTopics.has(t.id)
-          ? `News & Highlights open${openCount ? ` · ${openCount} explanation box${openCount === 1 ? "" : "es"} open` : ""} — click box header to close`
+          ? `News & Highlights open${openCount ? ` · ${openCount} explanation box${openCount === 1 ? "" : "es"} open` : ""} — click header to close`
           : "Click topic box to open News & Highlights";
         pill.textContent = `${shortDateLabel(t.date)} · ${t.title} — ${stateText}`;
         return;
@@ -493,26 +722,31 @@
 
     const needsMoreToggle = totalBullets > MAX_PREVIEW_BULLETS;
     const moreToggleHtml = needsMoreToggle
-      ? `<button class="mini-chip-btn" data-toggle-long="${escapeHtml(t.id)}" style="margin-top:0.2rem;">${showAllLong ? "Show fewer points ▴" : `Show all ${totalBullets} points ▾`}</button>`
+      ? `<button class="mini-chip-btn" data-toggle-long="${escapeHtml(t.id)}" style="margin-top:0.25rem;">${showAllLong ? "Show fewer points ▴" : `Show all ${totalBullets} points ▾`}</button>`
       : "";
+
+    const sumRevId = `${t.id}__summary`;
+    const isSumRevised = revisedSections.has(sumRevId);
+    const qLabel = getQuestionTypeLabel(t.question);
 
     const deepBranchesHtml = (deepSections.length || t.question) ? `
       <div class="branch-launcher">
         <div class="branch-launcher-head">
-          <span>Sub-topics (click to open / close box)</span>
+          <span>Sub-topics (tap to expand)</span>
           ${deepSections.length > 1 ? `<button class="mini-chip-btn" data-open-all-deep="${escapeHtml(t.id)}">Toggle All</button>` : ""}
         </div>
         <div class="branch-btn-list">
           ${deepSections.map(({ sec, idx }) => {
             const bid = `${t.id}__sec_${idx}`;
             const isOpen = openDeepNodes.has(bid);
-            const label = sec.heading.length > 34 ? sec.heading.slice(0, 33) + "…" : sec.heading;
-            return `<button class="branch-btn ${isOpen ? "is-open" : ""}" data-open-branch="${escapeHtml(bid)}" data-topic-id="${escapeHtml(t.id)}">${isOpen ? "▾" : "+"} ${escapeHtml(label)} (${sec.bullets.length})</button>`;
+            const isRev = revisedSections.has(bid);
+            const label = sec.heading.length > 36 ? sec.heading.slice(0, 35) + "…" : sec.heading;
+            return `<button class="branch-btn ${isOpen ? "is-open" : ""}" data-open-branch="${escapeHtml(bid)}" data-topic-id="${escapeHtml(t.id)}">${isOpen ? "▾" : "+"} ${escapeHtml(label)} (${sec.bullets.length})${isRev ? " ✓" : ""}</button>`;
           }).join("")}
           ${t.question ? (() => {
             const bid = `${t.id}__mcq`;
             const isOpen = openDeepNodes.has(bid);
-            return `<button class="branch-btn branch-mcq ${isOpen ? "is-open" : ""}" data-open-branch="${escapeHtml(bid)}" data-topic-id="${escapeHtml(t.id)}">${isOpen ? "▾" : "+"} Practice MCQ</button>`;
+            return `<button class="branch-btn branch-mcq ${isOpen ? "is-open" : ""}" data-open-branch="${escapeHtml(bid)}" data-topic-id="${escapeHtml(t.id)}">${isOpen ? "▾" : "+"} ${escapeHtml(qLabel)}</button>`;
           })() : ""}
         </div>
       </div>
@@ -522,7 +756,7 @@
       <div class="summary-kicker-row" data-close-summary="${escapeHtml(t.id)}" title="Click header to close this box">
         <span class="summary-kicker">What's in News &amp; Key Highlights</span>
         <span class="summary-head-right">
-          <span class="badge b-date">${escapeHtml(shortDateLabel(t.date))}</span>
+          <button class="mini-chip-btn ${isSumRevised ? "checked" : ""}" data-action="revise" data-sec="${escapeHtml(sumRevId)}">${isSumRevised ? "✓ Revised" : "Mark ✓"}</button>
           <span class="mini-chip-btn">✕</span>
         </span>
       </div>
@@ -530,7 +764,7 @@
       ${moreToggleHtml}
       <div class="summary-gemini-bar">
         <a class="gemini-btn" href="${escapeHtml(buildGeminiSearchUrl(t))}" target="_blank" rel="noopener">✨ Search in Gemini</a>
-        <button class="gemini-btn gemini-btn-ghost" data-gemini-app="${escapeHtml(t.id)}">Copy &amp; Open Gemini App ↗</button>
+        <button class="gemini-btn gemini-btn-ghost" data-gemini-app="${escapeHtml(t.id)}">Copy &amp; Open Gemini ↗</button>
       </div>
       ${deepBranchesHtml}
     `;
@@ -538,11 +772,12 @@
 
   function buildDeepBranchHtml(t, item) {
     if (item.kind === "mcq") {
+      const qLabel = getQuestionTypeLabel(t.question);
       return `
         <div class="sub-head" data-close-branch="${escapeHtml(item.id)}" data-topic-id="${escapeHtml(t.id)}" title="Click header to close">
-          <span class="sub-head-title">Practice Question</span>
+          <span class="sub-head-title">${escapeHtml(qLabel)}</span>
           <div class="sub-head-actions">
-            <a class="gemini-btn" href="${escapeHtml(buildGeminiSearchUrl(t, "Solve and explain the practice MCQ on " + t.title))}" target="_blank" rel="noopener">✨ Gemini</a>
+            <a class="gemini-btn" href="${escapeHtml(buildGeminiSearchUrl(t, "Solve and explain the practice question on " + t.title))}" target="_blank" rel="noopener">✨ Gemini</a>
             <span class="mini-chip-btn">✕</span>
           </div>
         </div>
@@ -588,12 +823,363 @@
     `;
   }
 
-  function getHierarchyExplanations() {
-    return typeof HIERARCHY_EXPLANATIONS !== "undefined"
-      ? HIERARCHY_EXPLANATIONS
-      : { subjects: {}, pillars: {}, clusters: {} };
+  /* ============================================================
+     MOBILE-NATIVE VERTICAL CONNECTED FLOWCHART (TREE FLOW VIEW)
+     ============================================================ */
+  function buildTreeTopicHtml(t, orderedList) {
+    const isOpen = expandedTopics.has(t.id);
+    const { deepSections } = splitTopicSections(t);
+    const extraCount = deepSections.length + (t.question ? 1 : 0);
+    const prog = getTopicRevisedProgress(t);
+    const idxInList = orderedList.findIndex(x => x.id === t.id);
+    const prevTopic = idxInList > 0 ? orderedList[idxInList - 1] : null;
+    const nextTopic = idxInList >= 0 && idxInList < orderedList.length - 1 ? orderedList[idxInList + 1] : null;
+
+    let expandedHtml = "";
+    if (isOpen) {
+      const deepCards = [];
+      for (const { sec, idx } of deepSections) {
+        const bid = `${t.id}__sec_${idx}`;
+        if (!openDeepNodes.has(bid)) continue;
+        deepCards.push(`
+          <div class="tree-deep-card ${revisedSections.has(bid) ? "is-revised" : ""}" id="tree-deep-${escapeHtml(bid)}">
+            ${buildDeepBranchHtml(t, { kind: "sec", id: bid, sec })}
+          </div>
+        `);
+      }
+      if (t.question && openDeepNodes.has(`${t.id}__mcq`)) {
+        const bid = `${t.id}__mcq`;
+        deepCards.push(`
+          <div class="tree-deep-card is-mcq" id="tree-deep-${escapeHtml(bid)}">
+            ${buildDeepBranchHtml(t, { kind: "mcq", id: bid })}
+          </div>
+        `);
+      }
+
+      expandedHtml = `
+        <div class="tree-summary-branch">
+          <div class="tree-summary-card">
+            ${buildSummaryBoxHtml(t)}
+            ${deepCards.length ? `<div class="tree-deep-stack">${deepCards.join("")}</div>` : ""}
+            <div class="tree-topic-nav">
+              <button class="tree-nav-btn" ${prevTopic ? `data-tree-jump="${escapeHtml(prevTopic.id)}"` : "disabled"}>← Prev Topic</button>
+              <button class="tree-nav-btn" ${nextTopic ? `data-tree-jump="${escapeHtml(nextTopic.id)}"` : "disabled"}>Next Topic →</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tree-topic-wrap" id="tree-topic-${escapeHtml(t.id)}">
+        <button class="tree-topic-card ${isOpen ? "is-open" : ""}" data-tree-topic="${escapeHtml(t.id)}" aria-expanded="${isOpen}">
+          <div class="tree-topic-badges">
+            <span class="tree-topic-badge-left">
+              <span class="badge b-date">${escapeHtml(shortDateLabel(t.date))}</span>
+              ${t.syllabus ? `<span class="badge b-src">${escapeHtml(t.syllabus)}</span>` : ""}
+              ${prog.done > 0 ? `<span class="badge b-rev">✓ ${prog.done}/${prog.total}</span>` : ""}
+            </span>
+            <span class="subflow-pill-hint">${isOpen ? "Close ▴" : extraCount > 0 ? `News + ${extraCount} ▾` : "Read ▾"}</span>
+          </div>
+          <div class="tree-topic-title">${escapeHtml(t.title)}</div>
+          ${t.source || treeGroupMode === "day" ? `
+            <div class="tree-topic-meta">
+              <span>${escapeHtml(treeGroupMode === "day" ? (t.cluster || t.pillar) : (t.source || ""))}</span>
+              ${treeGroupMode === "day" && t.source ? `<span>${escapeHtml(t.source)}</span>` : ""}
+            </div>
+          ` : ""}
+        </button>
+        ${expandedHtml}
+      </div>
+    `;
   }
 
+  function renderTreeFlow(topics) {
+    const def = SUBJECT_DEFS[curMode].find(x => x.key === curSubj) || { label: curSubj };
+    const hexp = getHierarchyExplanations();
+    const subjInfo = (hexp.subjects || {})[curSubj] || { summary: "", points: [] };
+
+    document.getElementById("treeTitle").textContent = `${def.label}`;
+    document.getElementById("treeStatsBadge").textContent = `${topics.length} topics`;
+    document.getElementById("treeSummary").textContent = subjInfo.summary || "";
+
+    const detailEl = document.getElementById("treeSubjectDetail");
+    const overviewBtn = document.getElementById("treeMetaToggleBtn");
+    const hasOverviewPoints = Array.isArray(subjInfo.points) && subjInfo.points.length > 0;
+    overviewBtn.classList.toggle("hidden", !hasOverviewPoints);
+    overviewBtn.textContent = treeOverviewOpen ? "Overview ▴" : "Overview ▾";
+    detailEl.classList.toggle("hidden", !treeOverviewOpen || !hasOverviewPoints);
+    if (treeOverviewOpen && hasOverviewPoints) {
+      detailEl.innerHTML = `
+        <div class="meta-detail" style="margin-top:0;padding-top:0;border-top:none;">
+          <ul>${subjInfo.points.map(pt => `<li>${escapeHtml(pt)}</li>`).join("")}</ul>
+          <a class="gemini-btn" href="${escapeHtml(buildMetaGeminiUrl(def.label, subjInfo.summary || ""))}" target="_blank" rel="noopener">✨ Search Subject Overview in Gemini</a>
+        </div>
+      `;
+    }
+
+    document.getElementById("treeByPillarBtn").classList.toggle("active", treeGroupMode === "pillar");
+    document.getElementById("treeByDayBtn").classList.toggle("active", treeGroupMode === "day");
+    document.getElementById("treeSortBtn").textContent = sidebarSortAsc ? "↑ Oldest" : "↓ Latest";
+
+    const container = document.getElementById("treeContainer");
+    if (!topics.length) {
+      const q = getSearchQuery();
+      container.innerHTML = `
+        <div class="tree-pillar" style="padding:1rem;">
+          <div class="tree-pillar-title">${q ? "No topics match your search" : "No topics in this date/week filter"}</div>
+          <p class="tree-pillar-summary">${q ? "Clear your search to browse all topics." : "Tap another month/week chip above or select All."}</p>
+        </div>
+      `;
+      return;
+    }
+
+    const ordered = getOrderedTopics(topics);
+    let html = "";
+
+    if (treeGroupMode === "day") {
+      const dayGroups = new Map();
+      for (const t of ordered) {
+        if (!dayGroups.has(t.date)) dayGroups.set(t.date, []);
+        dayGroups.get(t.date).push(t);
+      }
+      for (const [dateLabel, items] of dayGroups.entries()) {
+        html += `
+          <section class="tree-day-group">
+            <div class="tree-day-header">
+              <span>📅 ${escapeHtml(dateLabel)}</span>
+              <span>${items.length} ${items.length === 1 ? "topic" : "topics"}</span>
+            </div>
+            <div class="tree-day-rail">
+              ${items.map(t => buildTreeTopicHtml(t, ordered)).join("")}
+            </div>
+          </section>
+        `;
+      }
+    } else {
+      const pillarMap = new Map();
+      for (const t of ordered) {
+        if (!pillarMap.has(t.pillar)) pillarMap.set(t.pillar, new Map());
+        const clusterMap = pillarMap.get(t.pillar);
+        const clKey = t.cluster || t.pillar;
+        if (!clusterMap.has(clKey)) clusterMap.set(clKey, []);
+        clusterMap.get(clKey).push(t);
+      }
+      const sortedPillars = [...pillarMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+
+      // Build flat navigation order matching rendered pillar/cluster order
+      const visualOrder = [];
+      for (const [, cm] of sortedPillars) {
+        for (const [, list] of cm.entries()) {
+          visualOrder.push(...list);
+        }
+      }
+
+      for (const [pillarName, clusterMap] of sortedPillars) {
+        const pKey = `${curSubj}:${pillarName}`;
+        const pMetaKey = `pil:${curSubj}:${pillarName}`;
+        const pCollapsed = collapsedTreePillars.has(pKey);
+        const pInfo = (hexp.pillars || {})[pillarName] || { summary: "", points: [] };
+        const pCount = [...clusterMap.values()].reduce((a, arr) => a + arr.length, 0);
+        const pMetaOpen = expandedMetaNodes.has(pMetaKey);
+
+        let clustersHtml = "";
+        for (const [clusterName, cTopics] of clusterMap.entries()) {
+          const cKey = `${curSubj}:${pillarName}:${clusterName}`;
+          const cCollapsed = collapsedTreeClusters.has(cKey);
+          const cInfo = (hexp.clusters || {})[clusterName] || { summary: "", points: [] };
+
+          clustersHtml += `
+            <div class="tree-cluster ${cCollapsed ? "is-collapsed" : ""}">
+              <button class="tree-cluster-head" data-tree-cluster="${escapeHtml(cKey)}" aria-expanded="${!cCollapsed}">
+                <div style="min-width:0;">
+                  <div class="tree-cluster-kicker">Related Group · ${cTopics.length}</div>
+                  <div class="tree-cluster-title">${escapeHtml(clusterName)}</div>
+                  ${cInfo.summary ? `<div class="tree-cluster-summary">${escapeHtml(cInfo.summary)}</div>` : ""}
+                </div>
+                <span class="tree-chevron" style="transform:${cCollapsed ? "rotate(-90deg)" : "none"};">▾</span>
+              </button>
+              <div class="tree-cluster-topics">
+                ${cTopics.map(t => buildTreeTopicHtml(t, visualOrder)).join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        html += `
+          <section class="tree-pillar ${pCollapsed ? "is-collapsed" : ""}">
+            <button class="tree-pillar-head" data-tree-pillar="${escapeHtml(pKey)}" aria-expanded="${!pCollapsed}">
+              <div style="min-width:0;">
+                <span class="tree-kicker">Thematic Pillar</span>
+                <div class="tree-pillar-title">${escapeHtml(pillarName)}</div>
+                ${pInfo.summary ? `<div class="tree-pillar-summary">${escapeHtml(pInfo.summary)}</div>` : ""}
+              </div>
+              <div class="tree-head-right">
+                <span class="badge b-pillar">${pCount}</span>
+                <span class="tree-chevron">▾</span>
+              </div>
+            </button>
+            <div class="tree-pillar-body">
+              ${pInfo.points && pInfo.points.length ? `
+                <div class="tree-meta-expand-row">
+                  <button class="mini-chip-btn" data-tree-meta="${escapeHtml(pMetaKey)}">${pMetaOpen ? "Hide Concept Notes ▴" : "💡 Pillar Concept Notes ▾"}</button>
+                  <a class="gemini-btn" href="${escapeHtml(buildMetaGeminiUrl(pillarName, pInfo.summary || ""))}" target="_blank" rel="noopener">✨ Gemini</a>
+                </div>
+                ${pMetaOpen ? `
+                  <div class="tree-meta-points">
+                    <div class="meta-detail" style="margin-top:0;padding-top:0;border-top:none;">
+                      <ul style="margin-bottom:0;">${pInfo.points.map(pt => `<li>${escapeHtml(pt)}</li>`).join("")}</ul>
+                    </div>
+                  </div>
+                ` : ""}
+              ` : ""}
+              <div class="tree-cluster-rail">
+                ${clustersHtml}
+              </div>
+            </div>
+          </section>
+        `;
+      }
+    }
+
+    container.innerHTML = html;
+    bindTreeEvents(container);
+  }
+
+  function bindTreeEvents(container) {
+    container.querySelectorAll("[data-tree-pillar]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.treePillar;
+        if (collapsedTreePillars.has(key)) collapsedTreePillars.delete(key);
+        else collapsedTreePillars.add(key);
+        renderTreeFlow(getFilteredTopics());
+      });
+    });
+
+    container.querySelectorAll("[data-tree-cluster]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.treeCluster;
+        if (collapsedTreeClusters.has(key)) collapsedTreeClusters.delete(key);
+        else collapsedTreeClusters.add(key);
+        renderTreeFlow(getFilteredTopics());
+      });
+    });
+
+    container.querySelectorAll("[data-tree-meta]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.treeMeta;
+        if (expandedMetaNodes.has(key)) expandedMetaNodes.delete(key);
+        else expandedMetaNodes.add(key);
+        renderTreeFlow(getFilteredTopics());
+      });
+    });
+
+    container.querySelectorAll("[data-tree-topic]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tid = btn.dataset.treeTopic;
+        if (expandedTopics.has(tid)) {
+          closeTopic(tid);
+        } else {
+          ensureTopicOpenInActiveView(tid);
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-tree-jump]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        ensureTopicOpenInActiveView(btn.dataset.treeJump);
+      });
+    });
+
+    bindSharedSummaryAndDeepEvents(container);
+  }
+
+  function bindSharedSummaryAndDeepEvents(rootEl) {
+    rootEl.querySelectorAll("[data-close-summary]").forEach(head => {
+      head.addEventListener("click", e => {
+        if (e.target.closest("[data-action='revise']")) return;
+        e.stopPropagation();
+        closeTopic(head.dataset.closeSummary);
+      });
+    });
+
+    rootEl.querySelectorAll("[data-toggle-long]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const tid = btn.dataset.toggleLong;
+        if (expandedLongSummaries.has(tid)) expandedLongSummaries.delete(tid);
+        else expandedLongSummaries.add(tid);
+        const topics = getFilteredTopics();
+        if (curView === "tree") renderTreeFlow(topics);
+        else renderFlowchart(topics, { preserveCamera: true });
+      });
+    });
+
+    rootEl.querySelectorAll("[data-open-branch]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        toggleDeepBranch(btn.dataset.topicId, btn.dataset.openBranch);
+      });
+    });
+
+    rootEl.querySelectorAll("[data-close-branch]").forEach(el => {
+      el.addEventListener("click", e => {
+        if (e.target.closest("a, [data-action='revise']")) return;
+        e.stopPropagation();
+        toggleDeepBranch(el.dataset.topicId, el.dataset.closeBranch);
+      });
+    });
+
+    rootEl.querySelectorAll("[data-gemini-app]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const t = getFilteredTopics().find(x => x.id === btn.dataset.geminiApp);
+        if (t) openGeminiAppWithPrompt(t);
+      });
+    });
+
+    rootEl.querySelectorAll("[data-open-all-deep]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const tid = btn.dataset.openAllDeep;
+        const topics = getFilteredTopics();
+        const t = topics.find(x => x.id === tid);
+        if (!t) return;
+        const { deepSections } = splitTopicSections(t);
+        const branchIds = deepSections.map(d => `${t.id}__sec_${d.idx}`);
+        if (t.question) branchIds.push(`${t.id}__mcq`);
+        const allAlreadyOpen = branchIds.every(id => openDeepNodes.has(id));
+        if (allAlreadyOpen) branchIds.forEach(id => openDeepNodes.delete(id));
+        else branchIds.forEach(id => openDeepNodes.add(id));
+
+        if (curView === "tree") {
+          renderTreeFlow(topics);
+        } else {
+          renderFlowchart(topics, { preserveCamera: true });
+          focusTopicSubtree(tid);
+        }
+      });
+    });
+
+    rootEl.querySelectorAll("[data-action='revise']").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const secId = btn.dataset.sec;
+        if (revisedSections.has(secId)) revisedSections.delete(secId);
+        else revisedSections.add(secId);
+        saveRevisedSections();
+        const topics = getFilteredTopics();
+        renderSidebar(topics);
+        if (curView === "tree") renderTreeFlow(topics);
+        else renderFlowchart(topics, { preserveCamera: true });
+      });
+    });
+  }
+
+  /* ============================================================
+     2D PAN & ZOOM INTERACTIVE CANVAS FLOWCHART
+     ============================================================ */
   function renderFlowchart(topics, opts = {}) {
     const def = SUBJECT_DEFS[curMode].find(x => x.key === curSubj) || { label: curSubj };
     const hexp = getHierarchyExplanations();
@@ -608,9 +1194,9 @@
     const edgesSvg = document.getElementById("flowEdges");
 
     if (!topics.length) {
-      const q = document.getElementById("searchInput").value.trim();
+      const q = getSearchQuery();
       const emptyTitle = q ? "No topics match your search" : "No topics in this date/week filter";
-      const emptySub = q ? "Clear the search box to restore the flowchart." : "Select 'All' or another month/week range chip in the sidebar.";
+      const emptySub = q ? "Clear the search box to restore the flowchart." : "Select 'All' or another month/week range chip.";
       nodesLayer.innerHTML = `<div class="fnode fnode-root" style="left:24px;top:40px;"><div class="fn-kicker">No Match</div><div class="fn-title">${emptyTitle}</div><div class="fn-sub">${emptySub}</div></div>`;
       edgesSvg.innerHTML = "";
       layoutState = { nodeRects: new Map(), worldW: 400, worldH: 200, visibleTopics: [] };
@@ -620,7 +1206,6 @@
 
     const mobileMode = isMobileViewport();
 
-    // Order topics according to active sort (most recent on top by default)
     const chronTopics = getOrderedTopics(topics);
     const pillarMap = new Map();
     for (const t of chronTopics) {
@@ -795,7 +1380,6 @@
       }
     }
 
-    // Mount all nodes once to measure natural wrapped height
     nodesLayer.innerHTML = "";
     const frag = document.createDocumentFragment();
     for (const item of domFragments) {
@@ -899,7 +1483,6 @@
       maxBottom = Math.max(maxBottom, n.y + n.h + 90);
     }
 
-    // Clean straight/stepped orthogonal tree connectors (NO curved loop arrows, NO clickable edge pills)
     const elbowH = (x1, y1, x2, y2) => {
       const mx = Math.round((x1 + x2) / 2);
       return `M ${x1} ${y1} L ${mx} ${y1} L ${mx} ${y2} L ${x2} ${y2}`;
@@ -958,9 +1541,9 @@
   }
 
   function bindNodeEvents(nodesLayer) {
-    // Click Subject Root / Thematic Pillar / Related Group box -> toggle deeper explanation points
     nodesLayer.querySelectorAll("[data-meta-key]").forEach(el => {
       el.addEventListener("click", e => {
+        if (lastCanvasDragMoved) return;
         if (e.target.closest("a, button")) return;
         const key = el.dataset.metaKey;
         if (expandedMetaNodes.has(key)) expandedMetaNodes.delete(key);
@@ -969,89 +1552,15 @@
       });
     });
 
-    // Click topic box itself -> open / close News & Highlights box
     nodesLayer.querySelectorAll(".fnode-topic").forEach(el => {
       el.addEventListener("click", e => {
+        if (lastCanvasDragMoved) return;
         if (e.target.closest("a")) return;
         toggleTopicInChart(el.dataset.nid);
       });
     });
 
-    // Click News & Highlights box header -> close News & Highlights box
-    nodesLayer.querySelectorAll("[data-close-summary]").forEach(head => {
-      head.addEventListener("click", e => {
-        e.stopPropagation();
-        closeTopic(head.dataset.closeSummary);
-      });
-    });
-
-    nodesLayer.querySelectorAll("[data-toggle-long]").forEach(btn => {
-      btn.addEventListener("click", e => {
-        e.stopPropagation();
-        const tid = btn.dataset.toggleLong;
-        if (expandedLongSummaries.has(tid)) expandedLongSummaries.delete(tid);
-        else expandedLongSummaries.add(tid);
-        renderFlowchart(getFilteredTopics(), { preserveCamera: true });
-      });
-    });
-
-    nodesLayer.querySelectorAll("[data-open-branch]").forEach(btn => {
-      btn.addEventListener("click", e => {
-        e.stopPropagation();
-        toggleDeepBranch(btn.dataset.topicId, btn.dataset.openBranch);
-      });
-    });
-
-    // Click opened detailed explanation box header -> close that box
-    nodesLayer.querySelectorAll("[data-close-branch]").forEach(el => {
-      el.addEventListener("click", e => {
-        if (e.target.closest("a, [data-action='revise']")) return;
-        e.stopPropagation();
-        toggleDeepBranch(el.dataset.topicId, el.dataset.closeBranch);
-      });
-    });
-
-    nodesLayer.querySelectorAll("[data-gemini-app]").forEach(btn => {
-      btn.addEventListener("click", e => {
-        e.stopPropagation();
-        const t = getFilteredTopics().find(x => x.id === btn.dataset.geminiApp);
-        if (t) openGeminiAppWithPrompt(t);
-      });
-    });
-
-    nodesLayer.querySelectorAll("[data-open-all-deep]").forEach(btn => {
-      btn.addEventListener("click", e => {
-        e.stopPropagation();
-        const tid = btn.dataset.openAllDeep;
-        const topics = getFilteredTopics();
-        const t = topics.find(x => x.id === tid);
-        if (!t) return;
-        const { deepSections } = splitTopicSections(t);
-        const branchIds = deepSections.map(d => `${t.id}__sec_${d.idx}`);
-        if (t.question) branchIds.push(`${t.id}__mcq`);
-        const allAlreadyOpen = branchIds.every(id => openDeepNodes.has(id));
-        if (allAlreadyOpen) {
-          branchIds.forEach(id => openDeepNodes.delete(id));
-        } else {
-          branchIds.forEach(id => openDeepNodes.add(id));
-        }
-        renderFlowchart(topics, { preserveCamera: true });
-        focusTopicSubtree(tid);
-      });
-    });
-
-    nodesLayer.querySelectorAll("[data-action='revise']").forEach(btn => {
-      btn.addEventListener("click", e => {
-        e.stopPropagation();
-        const secId = btn.dataset.sec;
-        if (revisedSections.has(secId)) revisedSections.delete(secId);
-        else revisedSections.add(secId);
-        saveRevisedSections();
-        const topics = getFilteredTopics();
-        renderSidebar(topics);
-        renderFlowchart(topics, { preserveCamera: true });
-      });
-    });
+    bindSharedSummaryAndDeepEvents(nodesLayer);
   }
 
   // Pan & Zoom Helpers
@@ -1100,13 +1609,13 @@
     const vpW = vp.clientWidth || 900;
     const vpH = vp.clientHeight || 520;
     const padX = opts.padX ?? 24;
-    const padTop = opts.padTop ?? 50;
-    const padBottom = opts.padBottom ?? 48;
+    const padTop = opts.padTop ?? (vpW <= 980 ? 18 : 50);
+    const padBottom = opts.padBottom ?? (vpW <= 768 ? 54 : 52);
     const minZ = opts.minZoom ?? MIN_ZOOM;
     const maxZ = opts.maxZoom ?? 1.04;
 
-    const availW = Math.max(180, vpW - padX * 2);
-    const availH = Math.max(180, vpH - padTop - padBottom);
+    const availW = Math.max(160, vpW - padX * 2);
+    const availH = Math.max(160, vpH - padTop - padBottom);
     const rawZoom = Math.min(availW / Math.max(box.w, 100), availH / Math.max(box.h, 100));
     const targetZoom = Math.min(maxZ, Math.max(minZ, rawZoom));
     const targetTx = padX + (availW - box.w * targetZoom) / 2 - box.x * targetZoom;
@@ -1134,7 +1643,10 @@
       maxX = Math.max(maxX, r.x + r.w);
       maxY = Math.max(maxY, r.y + r.h);
     }
-    fitBox({ x: minX, y: minY, w: maxX - minX, h: maxY - minY }, { animate: opts.animate !== false, maxZoom: 0.98, padX: 22, padTop: 48, padBottom: 46 });
+    fitBox(
+      { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
+      { animate: opts.animate !== false, maxZoom: 0.98, padX: 20 }
+    );
   }
 
   function focusTopicSubtree(topicId, deepFocusId = null) {
@@ -1148,7 +1660,7 @@
       const dr = layoutState.nodeRects.get(deepFocusId);
       fitBox(
         { x: dr.x - 8, y: dr.y - 8, w: dr.w + 16, h: dr.h + 16 },
-        { animate: true, minZoom: 0.88, maxZoom: 1.06, padX: 14, padTop: 18, padBottom: 46 }
+        { animate: true, minZoom: 0.85, maxZoom: 1.04, padX: 12, padTop: 14, padBottom: 54 }
       );
       return;
     }
@@ -1156,7 +1668,7 @@
     if (mobileMode && sumRect) {
       fitBox(
         { x: sumRect.x - 8, y: sumRect.y - 10, w: sumRect.w + 16, h: sumRect.h + 20 },
-        { animate: true, minZoom: 0.88, maxZoom: 1.06, padX: 14, padTop: 18, padBottom: 46 }
+        { animate: true, minZoom: 0.85, maxZoom: 1.04, padX: 12, padTop: 14, padBottom: 54 }
       );
       return;
     }
@@ -1177,7 +1689,7 @@
 
     fitBox(
       { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
-      { animate: true, minZoom: 0.72, maxZoom: 1.0, padX: 24, padTop: 52, padBottom: 48 }
+      { animate: true, minZoom: 0.72, maxZoom: 1.0, padX: 24 }
     );
   }
 
@@ -1202,6 +1714,7 @@
 
   function setupPanAndZoom() {
     const vp = document.getElementById("flowViewport");
+    let tracking = false;
     let dragging = false;
     let startX = 0;
     let startY = 0;
@@ -1218,22 +1731,30 @@
 
     vp.addEventListener("pointerdown", e => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
-      if (e.target.closest("button, a, [data-meta-key], .fnode-topic, .summary-kicker-row, .sub-head, .sub-bullets, .sub-mcq-pre, .summary-gemini-bar")) {
+      // On desktop mouse, allow selecting bullet text & clicking buttons/links directly
+      if (e.pointerType === "mouse" && e.target.closest("button, a, .sub-bullets, .sub-mcq-pre")) {
         return;
       }
+      // On touch, allow buttons/links to fire immediately unless multi-touch pinch
+      if (e.pointerType !== "mouse" && e.target.closest("button, a") && pointers.size === 0) {
+        return;
+      }
+
       cancelCameraAnim();
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      vp.setPointerCapture(e.pointerId);
 
       if (pointers.size === 1) {
-        dragging = true;
+        tracking = true;
+        dragging = false;
+        lastCanvasDragMoved = false;
         startX = e.clientX;
         startY = e.clientY;
         startTx = cam.tx;
         startTy = cam.ty;
-        vp.classList.add("dragging");
       } else if (pointers.size === 2) {
+        tracking = false;
         dragging = false;
+        lastCanvasDragMoved = true;
         const pts = [...pointers.values()];
         lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       }
@@ -1255,10 +1776,20 @@
         return;
       }
 
-      if (dragging) {
-        cam.tx = startTx + (e.clientX - startX);
-        cam.ty = startTy + (e.clientY - startY);
-        applyCamera();
+      if (tracking) {
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!dragging && Math.hypot(dx, dy) > 8) {
+          dragging = true;
+          lastCanvasDragMoved = true;
+          vp.classList.add("dragging");
+          try { vp.setPointerCapture(e.pointerId); } catch {}
+        }
+        if (dragging) {
+          cam.tx = startTx + dx;
+          cam.ty = startTy + dy;
+          applyCamera();
+        }
       }
     });
 
@@ -1266,14 +1797,21 @@
       pointers.delete(e.pointerId);
       if (pointers.size < 2) lastPinchDist = null;
       if (pointers.size === 0) {
+        tracking = false;
         dragging = false;
         vp.classList.remove("dragging");
+        if (lastCanvasDragMoved) {
+          setTimeout(() => { lastCanvasDragMoved = false; }, 60);
+        }
       }
     };
     vp.addEventListener("pointerup", endPointer);
     vp.addEventListener("pointercancel", endPointer);
   }
 
+  /* ============================================================
+     LINEAR READING NOTES VIEW
+     ============================================================ */
   function renderLinearNotes(topics) {
     const container = document.getElementById("topicsContainer");
     const ordered = getOrderedTopics(topics);
@@ -1281,43 +1819,48 @@
       container.innerHTML = `<div class="topic-card"><p style="color:var(--text-muted);">No matching topics found.</p></div>`;
       return;
     }
-    container.innerHTML = ordered.map(t => `
-      <article class="topic-card ${activeTopicId === t.id ? "focused" : ""}" id="topic-${escapeHtml(t.id)}">
-        <div class="topic-head">
-          <div>
-            <h3>${escapeHtml(t.title)}</h3>
-            <div class="meta-row">
-              <span class="badge b-date">${escapeHtml(t.date)}</span>
-              <span class="badge b-pillar">${escapeHtml(t.pillar)}</span>
-              <span class="badge b-src">${escapeHtml(t.cluster || "")}</span>
-              ${t.source ? `<span class="badge b-src">Source: ${escapeHtml(t.source)}</span>` : ""}
+    container.innerHTML = ordered.map(t => {
+      const qLabel = getQuestionTypeLabel(t.question);
+      return `
+        <article class="topic-card ${activeTopicId === t.id ? "focused" : ""}" id="topic-${escapeHtml(t.id)}">
+          <div class="topic-head">
+            <div>
+              <h3>${escapeHtml(t.title)}</h3>
+              <div class="meta-row">
+                <span class="badge b-date">${escapeHtml(t.date)}</span>
+                <span class="badge b-pillar">${escapeHtml(t.pillar)}</span>
+                <span class="badge b-src">${escapeHtml(t.cluster || "")}</span>
+                ${t.syllabus ? `<span class="badge b-src">${escapeHtml(t.syllabus)}</span>` : ""}
+                ${t.source ? `<span class="badge b-src">Source: ${escapeHtml(t.source)}</span>` : ""}
+              </div>
+            </div>
+            <div style="display:flex;gap:0.42rem;flex-wrap:wrap;">
+              <button class="btn" data-open-in-flow="${escapeHtml(t.id)}">Open in Flowchart ↗</button>
+              <a class="gemini-btn" href="${escapeHtml(buildGeminiSearchUrl(t))}" target="_blank" rel="noopener">✨ Search in Gemini</a>
+              <button class="gemini-btn gemini-btn-ghost" data-notes-gemini="${escapeHtml(t.id)}">Copy &amp; Open Gemini ↗</button>
             </div>
           </div>
-          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-            <button class="btn" data-open-in-flow="${escapeHtml(t.id)}">Open in Flowchart ↗</button>
-            <a class="gemini-btn" href="${escapeHtml(buildGeminiSearchUrl(t))}" target="_blank" rel="noopener">✨ Search in Gemini</a>
-            <button class="gemini-btn gemini-btn-ghost" data-notes-gemini="${escapeHtml(t.id)}">Copy &amp; Open Gemini ↗</button>
-          </div>
-        </div>
-        ${t.sections.map(sec => `
-          <div class="pt-section">
-            <h4>${escapeHtml(sec.heading)}</h4>
-            <ul>${sec.bullets.map(b => `<li>${formatBulletHtml(b)}</li>`).join("")}</ul>
-          </div>
-        `).join("")}
-        ${t.question ? `
-          <details class="mcq-box">
-            <summary>Practice Question (Click to expand)</summary>
-            <pre>${escapeHtml(t.question)}</pre>
-          </details>
-        ` : ""}
-      </article>
-    `).join("");
+          ${t.sections.map(sec => `
+            <div class="pt-section">
+              <h4>${escapeHtml(sec.heading)}</h4>
+              <ul>${sec.bullets.map(b => `<li>${formatBulletHtml(b)}</li>`).join("")}</ul>
+            </div>
+          `).join("")}
+          ${t.question ? `
+            <details class="mcq-box">
+              <summary>${escapeHtml(qLabel)} (Tap to expand)</summary>
+              <pre>${escapeHtml(t.question)}</pre>
+            </details>
+          ` : ""}
+        </article>
+      `;
+    }).join("");
 
     container.querySelectorAll("[data-open-in-flow]").forEach(btn => {
       btn.addEventListener("click", () => {
-        setViewMode("flow");
-        handleSidebarTopicClick(btn.dataset.openInFlow);
+        const targetView = isMobileScreen() ? "tree" : "flow";
+        setViewMode(targetView, { skipRender: true });
+        ensureTopicOpenInActiveView(btn.dataset.openInFlow);
       });
     });
     container.querySelectorAll("[data-notes-gemini]").forEach(btn => {
@@ -1328,13 +1871,26 @@
     });
   }
 
-  function setViewMode(view) {
-    curView = view;
+  function syncViewButtons() {
+    document.getElementById("viewTreeBtn").classList.toggle("active", curView === "tree");
     document.getElementById("viewFlowBtn").classList.toggle("active", curView === "flow");
     document.getElementById("viewNotesBtn").classList.toggle("active", curView === "notes");
+
+    document.getElementById("mbTreeBtn").classList.toggle("active", curView === "tree");
+    document.getElementById("mbCanvasBtn").classList.toggle("active", curView === "flow");
+    document.getElementById("mbNotesBtn").classList.toggle("active", curView === "notes");
+
+    document.getElementById("treeFlowPanel").classList.toggle("hidden", curView !== "tree");
     document.getElementById("masterChartCard").classList.toggle("hidden", curView !== "flow");
     document.getElementById("linearNotesPanel").classList.toggle("hidden", curView !== "notes");
-    renderView({ fitOnRender: true });
+  }
+
+  function setViewMode(view, opts = {}) {
+    curView = view;
+    syncViewButtons();
+    if (!opts.skipRender) {
+      renderView({ fitOnRender: true });
+    }
   }
 
   function renderView(opts = {}) {
@@ -1343,7 +1899,9 @@
     const topics = getFilteredTopics();
     renderSidebar(topics);
 
-    if (curView === "flow") {
+    if (curView === "tree") {
+      renderTreeFlow(topics);
+    } else if (curView === "flow") {
       renderFlowchart(topics, { preserveCamera: !opts.fitOnRender });
     } else {
       renderLinearNotes(topics);
@@ -1366,43 +1924,113 @@
   function initEvents() {
     document.querySelectorAll(".mode-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".mode-btn").forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
         btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
         curMode = btn.dataset.mode;
         activeTopicId = null;
         expandedTopics.clear();
         openDeepNodes.clear();
         expandedMetaNodes.clear();
+        collapsedTreePillars.clear();
+        collapsedTreeClusters.clear();
         if (curMode === "national") curSubj = "Polity";
         if (curMode === "assam") curSubj = "Assam Polity";
         renderSubtabs();
+        renderMobileRangeBar();
         renderView({ fitOnRender: true });
       });
     });
 
     document.getElementById("mobileTopicsBtn").addEventListener("click", () => openMobileDrawer(true));
+    document.getElementById("mbTopicsBtn").addEventListener("click", () => openMobileDrawer(true));
     document.getElementById("drawerBackdrop").addEventListener("click", () => openMobileDrawer(false));
 
-    document.getElementById("searchInput").addEventListener("input", () => {
+    // Collapsible Mobile Search Toggle
+    document.getElementById("mobileSearchToggle").addEventListener("click", () => {
+      const btn = document.getElementById("mobileSearchToggle");
+      const wrap = document.getElementById("searchWrap");
+      const opening = !wrap.classList.contains("mobile-open");
+      wrap.classList.toggle("mobile-open", opening);
+      btn.classList.toggle("active-toggle", opening);
+      btn.setAttribute("aria-expanded", String(opening));
+      if (opening) {
+        const input = document.getElementById("searchInput");
+        setTimeout(() => input.focus(), 40);
+      }
+    });
+
+    // Debounced Search Input + Clear buttons
+    let searchTimer = null;
+    const runSearchUpdate = () => {
+      updateSearchUiState();
       renderSubtabs();
       renderView({ fitOnRender: true });
+    };
+    document.getElementById("searchInput").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(runSearchUpdate, 140);
     });
+    const clearSearch = () => {
+      const input = document.getElementById("searchInput");
+      input.value = "";
+      clearTimeout(searchTimer);
+      runSearchUpdate();
+    };
+    document.getElementById("searchClearBtn").addEventListener("click", clearSearch);
+    document.getElementById("clearScopeBtn").addEventListener("click", clearSearch);
+
+    // Desktop + Mobile View Switchers
+    document.getElementById("viewTreeBtn").addEventListener("click", () => setViewMode("tree"));
     document.getElementById("viewFlowBtn").addEventListener("click", () => setViewMode("flow"));
     document.getElementById("viewNotesBtn").addEventListener("click", () => setViewMode("notes"));
+    document.getElementById("mbTreeBtn").addEventListener("click", () => setViewMode("tree"));
+    document.getElementById("mbCanvasBtn").addEventListener("click", () => setViewMode("flow"));
+    document.getElementById("mbNotesBtn").addEventListener("click", () => setViewMode("notes"));
 
-    document.getElementById("themeToggle").addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme");
-      document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+    // Tree Flow Header Controls
+    document.getElementById("treeMetaToggleBtn").addEventListener("click", () => {
+      treeOverviewOpen = !treeOverviewOpen;
+      renderTreeFlow(getFilteredTopics());
+    });
+    document.getElementById("treeByPillarBtn").addEventListener("click", () => {
+      treeGroupMode = "pillar";
+      renderTreeFlow(getFilteredTopics());
+    });
+    document.getElementById("treeByDayBtn").addEventListener("click", () => {
+      treeGroupMode = "day";
+      renderTreeFlow(getFilteredTopics());
+    });
+    document.getElementById("treeSortBtn").addEventListener("click", () => {
+      sidebarSortAsc = !sidebarSortAsc;
+      renderView({ fitOnRender: false });
+    });
+    document.getElementById("treeCollapseAllBtn").addEventListener("click", () => {
+      expandedTopics.clear();
+      openDeepNodes.clear();
+      expandedMetaNodes.clear();
+      activeTopicId = null;
+      const topics = getFilteredTopics();
+      renderSidebar(topics);
+      renderTreeFlow(topics);
     });
 
+    // Theme Toggle (persisted)
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // Canvas Zoom & Toolbar
     document.getElementById("zoomInBtn").addEventListener("click", () => zoomBy(1.18));
     document.getElementById("zoomOutBtn").addEventListener("click", () => zoomBy(0.85));
     document.getElementById("miniZoomIn").addEventListener("click", () => zoomBy(1.18));
     document.getElementById("miniZoomOut").addEventListener("click", () => zoomBy(0.85));
     document.getElementById("zoomResetBtn").addEventListener("click", () => {
-      cancelCameraAnim();
-      cam.zoom = 1.0;
-      applyCamera();
+      zoomBy(1.0 / cam.zoom);
     });
     document.getElementById("fitAllBtn").addEventListener("click", () => fitAll({ animate: true }));
     document.getElementById("miniFit").addEventListener("click", () => fitAll({ animate: true }));
@@ -1432,8 +2060,26 @@
 
     document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
 
+    // Floating Back-to-Top button for scrolling lists
+    const fab = document.getElementById("fabTopBtn");
+    window.addEventListener("scroll", () => {
+      const show = curView !== "flow" && window.scrollY > 360;
+      fab.classList.toggle("hidden", !show);
+    }, { passive: true });
+    fab.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // Keyboard shortcuts
     document.addEventListener("keydown", e => {
       if (e.target.closest("input, textarea")) return;
+      if (e.key === "Escape") {
+        const sb = document.getElementById("topicSidebar");
+        if (sb.classList.contains("mobile-open")) {
+          openMobileDrawer(false);
+          return;
+        }
+      }
       if (curView !== "flow") return;
       if (e.key === "=" || e.key === "+") {
         e.preventDefault();
@@ -1448,11 +2094,6 @@
         e.preventDefault();
         toggleFullscreen();
       } else if (e.key === "Escape") {
-        const sb = document.getElementById("topicSidebar");
-        if (sb.classList.contains("mobile-open")) {
-          openMobileDrawer(false);
-          return;
-        }
         const card = document.getElementById("masterChartCard");
         if (card.classList.contains("fullscreen")) {
           toggleFullscreen();
@@ -1473,6 +2114,7 @@
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
+        updateModeTabLabels();
         if (curView === "flow") {
           renderFlowchart(getFilteredTopics(), { preserveCamera: true });
           if (activeTopicId && expandedTopics.has(activeTopicId)) {
@@ -1488,8 +2130,14 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    initTheme();
+    buildSearchIndex();
+    buildDynamicRanges();
+    updateModeTabLabels();
     initEvents();
+    syncViewButtons();
     renderSubtabs();
+    renderMobileRangeBar();
     renderView({ fitOnRender: true });
   });
 })();

@@ -2,55 +2,115 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" id="metaThemeColor" />
   <title>DNA Current Affairs Revision Hub</title>
-  <link rel="stylesheet" href="styles.css?v=7" />
-  <script defer src="data.js?v=7"></script>
-  <script defer src="app.js?v=7"></script>
+  <script>
+    try {
+      var t = localStorage.getItem("dna_hub_theme_v1");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+        var m = document.getElementById("metaThemeColor");
+        if (m) m.setAttribute("content", t === "light" ? "#f4f7fb" : "#0b1020");
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css?v=10" />
+  <script defer src="data.js?v=202612151150"></script>
+  <script defer src="app.js?v=10"></script>
 </head>
 <body>
-  <header>
+  <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <h1>DNA Current Affairs Revision Hub</h1>
+        <h1>DNA Revision Hub</h1>
         <p>Topic Flowcharts · Click Any Box for News &amp; Highlights · Search Deeper in Gemini</p>
       </div>
+
+      <div class="search-wrap" id="searchWrap">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-box"
+          placeholder="Search topic, point, or syllabus..."
+          autocomplete="off"
+          aria-label="Search topics"
+        />
+        <button type="button" class="search-clear hidden" id="searchClearBtn" aria-label="Clear search">✕</button>
+      </div>
+
       <div class="header-actions">
-        <input type="text" id="searchInput" class="search-box" placeholder="Search topic, point, or syllabus..." />
-        <div class="seg-group" role="group" aria-label="Display mode">
-          <button class="seg-btn active" id="viewFlowBtn" data-view="flow">Flowchart</button>
-          <button class="seg-btn" id="viewNotesBtn" data-view="notes">Notes</button>
+        <div class="seg-group desktop-view-switch" role="group" aria-label="Display mode">
+          <button class="seg-btn" id="viewTreeBtn" data-view="tree" title="Vertical connected flowchart (best for mobile & quick revision)">Tree Flow</button>
+          <button class="seg-btn active" id="viewFlowBtn" data-view="flow" title="Interactive 2D pan & zoom canvas">Canvas</button>
+          <button class="seg-btn" id="viewNotesBtn" data-view="notes" title="Full linear reading notes">Notes</button>
         </div>
-        <button class="btn" id="themeToggle" title="Switch Light / Dark theme">Theme</button>
+
+        <button type="button" class="btn icon-action-btn mobile-search-toggle" id="mobileSearchToggle" aria-label="Toggle search" aria-expanded="false" title="Search topics">🔍</button>
+        <button type="button" class="btn icon-action-btn" id="themeToggle" title="Switch Light / Dark theme" aria-label="Switch Light or Dark theme">☀️</button>
       </div>
     </div>
   </header>
 
-  <!-- Main Mode + Subject Navigation -->
+  <!-- Main Mode + Subject + Range Navigation -->
   <div class="nav-shell">
     <div class="mode-bar">
-      <div class="mode-tabs">
-        <button class="mode-btn active" data-mode="national">Nation_DNA (1,183 Topics · 2026)</button>
-        <button class="mode-btn" data-mode="assam">Assam_DNA (723 Topics · Wk 1–100)</button>
+      <div class="mode-tabs" role="tablist" aria-label="Current Affairs Track">
+        <button class="mode-btn active" id="modeNationalBtn" data-mode="national" role="tab" aria-selected="true">Nation_DNA</button>
+        <button class="mode-btn" id="modeAssamBtn" data-mode="assam" role="tab" aria-selected="false">Assam_DNA</button>
       </div>
-      <div class="subtab-bar" id="subtabBar"></div>
+      <div class="subtab-bar" id="subtabBar" role="tablist" aria-label="Subjects"></div>
+    </div>
+
+    <!-- Inline Mobile/Tablet Time-Range + Quick Controls Strip -->
+    <div class="quick-filter-strip" id="quickFilterStrip">
+      <div class="range-strip" id="mobileRangeBar" role="group" aria-label="Time filter"></div>
+      <div class="search-scope-pill hidden" id="searchScopePill">Searching all dates · <button type="button" id="clearScopeBtn">Reset</button></div>
     </div>
   </div>
 
   <!-- Mobile Drawer Backdrop -->
   <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
 
-  <!-- Main Workspace: Day-wise Sidebar + Interactive Flowchart / Notes -->
+  <!-- Main Workspace: Day-wise Sidebar + Vertical Tree / Canvas Flowchart / Notes -->
   <main class="workspace" id="subjectWorkspace">
-    <aside class="sidebar" id="topicSidebar"></aside>
+    <aside class="sidebar" id="topicSidebar" aria-label="Topic index"></aside>
 
     <section class="content-col">
-      <!-- Interactive Pan & Zoom Flowchart Card -->
+      <!-- Mobile-Optimized Vertical Connected Flowchart (Tree View) -->
+      <div class="tree-panel hidden" id="treeFlowPanel">
+        <div class="tree-header-card">
+          <div class="tree-header-top">
+            <div class="tree-title-group">
+              <div class="tree-title-row">
+                <h2 id="treeTitle">Revision Flowchart</h2>
+                <span class="badge b-date" id="treeStatsBadge">0 topics</span>
+              </div>
+              <p id="treeSummary" class="tree-subtitle"></p>
+            </div>
+            <button class="btn btn-compact" id="treeMetaToggleBtn" title="Show subject conceptual overview">Overview ▾</button>
+          </div>
+          <div class="tree-subject-detail hidden" id="treeSubjectDetail"></div>
+
+          <div class="tree-controls-bar">
+            <div class="seg-group tree-group-seg" role="group" aria-label="Tree grouping">
+              <button class="seg-btn active" id="treeByPillarBtn">Flowchart</button>
+              <button class="seg-btn" id="treeByDayBtn">Day-wise</button>
+            </div>
+            <button class="btn btn-compact" id="treeSortBtn" title="Toggle chronological order">↓ Latest</button>
+            <button class="btn btn-compact" id="treeCollapseAllBtn" title="Collapse open topics">Collapse</button>
+          </div>
+        </div>
+
+        <div class="tree-root-container" id="treeContainer"></div>
+      </div>
+
+      <!-- Interactive 2D Pan & Zoom Flowchart Card -->
       <div class="chart-card" id="masterChartCard">
         <div class="chart-header">
           <div class="chart-title-block">
             <div class="chart-title-row">
-              <button class="btn mobile-topics-btn" id="mobileTopicsBtn" aria-label="Open day-wise topics">☰ Day Topics</button>
+              <button class="btn mobile-topics-btn" id="mobileTopicsBtn" aria-label="Open day-wise topics">☰ Topics</button>
               <h2 id="chartTitle">Connected Revision Flowchart</h2>
               <span class="badge b-date" id="chartStatsBadge">0 topics</span>
             </div>
@@ -100,14 +160,37 @@
         </div>
       </div>
 
-      <!-- Optional Linear Reading Notes View -->
+      <!-- Linear Reading Notes View -->
       <div class="hidden" id="linearNotesPanel">
         <div id="topicsContainer" class="topics-list"></div>
       </div>
     </section>
   </main>
 
-  <!-- Optional Toast Notice for Gemini Prompt Copy -->
+  <!-- Mobile Sticky Bottom Tab Bar (Thumb-Reachable Navigation) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
+    <button class="mb-nav-btn active" data-mb-view="tree" id="mbTreeBtn">
+      <span class="mb-ic" aria-hidden="true">🌿</span>
+      <span class="mb-lbl">Flow</span>
+    </button>
+    <button class="mb-nav-btn" data-mb-view="flow" id="mbCanvasBtn">
+      <span class="mb-ic" aria-hidden="true">🗺️</span>
+      <span class="mb-lbl">Canvas</span>
+    </button>
+    <button class="mb-nav-btn" data-mb-view="notes" id="mbNotesBtn">
+      <span class="mb-ic" aria-hidden="true">📄</span>
+      <span class="mb-lbl">Notes</span>
+    </button>
+    <button class="mb-nav-btn" id="mbTopicsBtn" aria-label="Open topic index drawer">
+      <span class="mb-ic" aria-hidden="true">☰</span>
+      <span class="mb-lbl">Index</span>
+    </button>
+  </nav>
+
+  <!-- Floating Back-to-Top Button for Mobile Long Lists -->
+  <button class="fab-top hidden" id="fabTopBtn" aria-label="Scroll to top" title="Back to top">↑</button>
+
+  <!-- Toast Notice -->
   <div class="toast-notice hidden" id="toastNotice" role="status" aria-live="polite"></div>
 </body>
 </html>
