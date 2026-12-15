@@ -4,10 +4,11 @@
   const STORAGE_REVISED_KEY = "dna_hub_revised_sections_v1";
   const STORAGE_THEME_KEY = "dna_hub_theme_v1";
 
-  let curMode = "national"; // 'national' | 'assam'
+  let curMode = "national"; // 'national' | 'assam' | 'static'
   let curSubj = "Polity";
-  let curNatRange = "2026-12"; // '2026-12' | '2026-11' | '2026-10' | 'q3' | 'q2' | 'q1' | 'all'
-  let curAssamRange = "81-100"; // '81-100' | '61-80' | '41-60' | '21-40' | '1-20' | 'all'
+  let curNatRange = "2026-12"; // '2026-12' | '2026-11' | ... | 'all'
+  let curAssamRange = "81-100"; // '81-100' | ... | 'all'
+  let curStaticFilter = "all"; // 'all' | 'high' | 'articles' | 'acts' | 'institutions' | 'places' | 'concepts'
   let curView = window.innerWidth <= 768 ? "tree" : "flow"; // 'tree' | 'flow' | 'notes'
   let sidebarGroupMode = "day"; // 'day' | 'pillar'
   let treeGroupMode = "pillar"; // 'pillar' | 'day'
@@ -134,9 +135,47 @@
     return (vp ? vp.clientWidth : window.innerWidth) < 760;
   }
 
+  function getStaticTopics() {
+    return typeof STATIC_TOPICS !== "undefined" ? STATIC_TOPICS : [];
+  }
+
+  function getStaticSubjectDefs() {
+    return typeof STATIC_SUBJECT_DEFS !== "undefined" ? STATIC_SUBJECT_DEFS : [];
+  }
+
+  function getStaticTypeLabel(typeKey) {
+    if (typeof STATIC_TYPE_LABELS !== "undefined" && STATIC_TYPE_LABELS[typeKey]) {
+      return STATIC_TYPE_LABELS[typeKey];
+    }
+    return "Static Concept";
+  }
+
+  function getCaToStaticLinks(topicId) {
+    if (typeof CA_TO_STATIC !== "undefined" && Array.isArray(CA_TO_STATIC[topicId])) {
+      return CA_TO_STATIC[topicId];
+    }
+    return [];
+  }
+
+  function getSubjectDefs(mode = curMode) {
+    if (mode === "static") return getStaticSubjectDefs();
+    return SUBJECT_DEFS[mode] || [];
+  }
+
   function getTopicPool() {
+    if (curMode === "static") return getStaticTopics();
     return curMode === "national" ? NATIONAL_TOPICS : ASSAM_TOPICS;
   }
+
+  const STATIC_FILTERS = [
+    { key: "all", label: "All Static" },
+    { key: "high", label: "🔥 High-Yield (2+)" },
+    { key: "articles", label: "Articles & Amend." },
+    { key: "acts", label: "Acts & Schemes" },
+    { key: "institutions", label: "Institutions" },
+    { key: "places", label: "Places & Ecology" },
+    { key: "concepts", label: "Concepts & Tech" }
+  ];
 
   // Pre-build lowercase search text once on boot for instant zero-lag search
   function buildSearchIndex() {
@@ -144,12 +183,14 @@
       const secText = (t.sections || [])
         .map(s => `${s.heading || ""} ${(s.bullets || []).join(" ")}`)
         .join(" ");
+      const caText = (t.caLinks || []).map(c => `${c.title || ""} ${c.date || ""}`).join(" ");
       t._searchBlob = (
-        `${t.title || ""} ${t.date || ""} ${t.pillar || ""} ${t.cluster || ""} ${t.syllabus || ""} ${t.source || ""} ${secText} ${t.question || ""}`
+        `${t.title || ""} ${t.date || ""} ${t.pillar || ""} ${t.cluster || ""} ${t.syllabus || ""} ${t.source || ""} ${t.ncert || ""} ${t.staticType || ""} ${secText} ${caText} ${t.question || ""}`
       ).toLowerCase();
     };
     NATIONAL_TOPICS.forEach(indexTopic);
     ASSAM_TOPICS.forEach(indexTopic);
+    getStaticTopics().forEach(indexTopic);
   }
 
   const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -219,7 +260,8 @@
   function updateModeTabLabels() {
     const natBtn = document.getElementById("modeNationalBtn");
     const assamBtn = document.getElementById("modeAssamBtn");
-    const compact = window.innerWidth <= 520;
+    const staticBtn = document.getElementById("modeStaticBtn");
+    const compact = window.innerWidth <= 768;
     let maxWk = 100;
     for (const t of ASSAM_TOPICS) {
       const wk = parseDateOrder(t.date, t);
@@ -227,20 +269,31 @@
     }
     const natYears = [...new Set(NATIONAL_TOPICS.map(t => (t.isoDate || "").slice(0, 4)).filter(Boolean))].sort();
     const yrSpan = natYears.length > 1 ? `${natYears[0]}–${natYears[natYears.length - 1]}` : (natYears[0] || "2026");
+    const staticCount = getStaticTopics().length;
 
     if (natBtn) {
       natBtn.textContent = compact
-        ? `Nation_DNA (${NATIONAL_TOPICS.length.toLocaleString()})`
-        : `Nation_DNA (${NATIONAL_TOPICS.length.toLocaleString()} Topics · ${yrSpan})`;
+        ? `Nation (${NATIONAL_TOPICS.length.toLocaleString()})`
+        : `Nation_DNA (${NATIONAL_TOPICS.length.toLocaleString()} · ${yrSpan})`;
     }
     if (assamBtn) {
       assamBtn.textContent = compact
-        ? `Assam_DNA (${ASSAM_TOPICS.length.toLocaleString()})`
-        : `Assam_DNA (${ASSAM_TOPICS.length.toLocaleString()} Topics · Wk 1–${maxWk})`;
+        ? `Assam (${ASSAM_TOPICS.length.toLocaleString()})`
+        : `Assam_DNA (${ASSAM_TOPICS.length.toLocaleString()} · Wk 1–${maxWk})`;
+    }
+    if (staticBtn) {
+      staticBtn.textContent = compact
+        ? `Static (${staticCount.toLocaleString()})`
+        : `Static_DNA (${staticCount.toLocaleString()} Concepts)`;
     }
   }
 
   function matchesActiveRange(t) {
+    if (curMode === "static") {
+      if (curStaticFilter === "all") return true;
+      if (curStaticFilter === "high") return (t.newsCount || 0) >= 2;
+      return t.staticType === curStaticFilter;
+    }
     if (curMode === "national") {
       if (curNatRange === "all") return true;
       const r = NAT_RANGES.find(x => x.key === curNatRange);
@@ -275,6 +328,16 @@
   }
 
   function getOrderedTopics(topics) {
+    if (curMode === "static") {
+      return [...topics].sort((a, b) => {
+        if (sidebarSortAsc) {
+          return a.title.localeCompare(b.title);
+        }
+        const diff = (b.newsCount || 0) - (a.newsCount || 0);
+        if (diff !== 0) return diff;
+        return a.title.localeCompare(b.title);
+      });
+    }
     return [...topics].sort((a, b) => {
       const diff = parseDateOrder(a.date, a) - parseDateOrder(b.date, b);
       if (diff !== 0) return sidebarSortAsc ? diff : -diff;
@@ -386,6 +449,9 @@
   }
 
   function getHierarchyExplanations() {
+    if (curMode === "static" && typeof STATIC_EXPLANATIONS !== "undefined") {
+      return STATIC_EXPLANATIONS;
+    }
     return typeof HIERARCHY_EXPLANATIONS !== "undefined"
       ? HIERARCHY_EXPLANATIONS
       : { subjects: {}, pillars: {}, clusters: {} };
@@ -393,7 +459,8 @@
 
   function setRangeFilter(kind, rangeKey) {
     if (kind === "national") curNatRange = rangeKey;
-    else curAssamRange = rangeKey;
+    else if (kind === "assam") curAssamRange = rangeKey;
+    else if (kind === "static") curStaticFilter = rangeKey;
     // Clear search if user taps a range chip explicitly
     const searchEl = document.getElementById("searchInput");
     if (searchEl && searchEl.value.trim()) {
@@ -419,9 +486,13 @@
     if (scopePill) scopePill.classList.toggle("hidden", !hasQ);
     if (!bar) return;
 
-    const list = curMode === "assam" ? ASSAM_RANGES : NAT_RANGES;
-    const activeKey = curMode === "assam" ? curAssamRange : curNatRange;
-    const kind = curMode === "assam" ? "assam" : "national";
+    const list = curMode === "static"
+      ? STATIC_FILTERS
+      : curMode === "assam" ? ASSAM_RANGES : NAT_RANGES;
+    const activeKey = curMode === "static"
+      ? curStaticFilter
+      : curMode === "assam" ? curAssamRange : curNatRange;
+    const kind = curMode;
 
     bar.classList.toggle("is-search-overridden", hasQ);
     bar.innerHTML = list
@@ -442,7 +513,7 @@
 
   function renderSubtabs() {
     const bar = document.getElementById("subtabBar");
-    const defs = SUBJECT_DEFS[curMode];
+    const defs = getSubjectDefs();
     const q = getSearchQuery();
     const pool = getTopicPool();
     const html = defs
@@ -471,16 +542,31 @@
 
   function renderSidebar(topics) {
     const sb = document.getElementById("topicSidebar");
-    const def = SUBJECT_DEFS[curMode].find(x => x.key === curSubj) || { label: curSubj };
+    const def = getSubjectDefs().find(x => x.key === curSubj) || { label: curSubj };
     const ordered = getOrderedTopics(topics);
     const hasQ = Boolean(getSearchQuery());
+    const isStatic = curMode === "static";
 
     const groups = new Map();
     for (const t of ordered) {
-      const key = sidebarGroupMode === "day" ? t.date : t.pillar;
+      const key = sidebarGroupMode === "day"
+        ? (isStatic ? getStaticTypeLabel(t.staticType) : t.date)
+        : t.pillar;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(t);
     }
+
+    const filterChipsHtml = isStatic
+      ? `<div class="week-range-bar ${hasQ ? "is-search-overridden" : ""}" role="group" aria-label="Static concept filter">
+           ${STATIC_FILTERS.map(r => `<button class="wk-chip ${curStaticFilter === r.key ? "active" : ""}" data-rangekind="static" data-range="${r.key}">${r.label}</button>`).join("")}
+         </div>`
+      : curMode === "assam"
+        ? `<div class="week-range-bar ${hasQ ? "is-search-overridden" : ""}" role="group" aria-label="Assam week filter">
+             ${ASSAM_RANGES.map(r => `<button class="wk-chip ${curAssamRange === r.key ? "active" : ""}" data-rangekind="assam" data-range="${r.key}">${r.label}</button>`).join("")}
+           </div>`
+        : `<div class="week-range-bar ${hasQ ? "is-search-overridden" : ""}" role="group" aria-label="National month filter">
+             ${NAT_RANGES.map(r => `<button class="wk-chip ${curNatRange === r.key ? "active" : ""}" data-rangekind="national" data-range="${r.key}">${r.label}</button>`).join("")}
+           </div>`;
 
     let html = `
       <div class="sidebar-title">
@@ -489,20 +575,12 @@
       </div>
       <div class="sidebar-controls">
         <div class="seg-group">
-          <button class="seg-btn ${sidebarGroupMode === "day" ? "active" : ""}" id="grpDayBtn">Day-wise</button>
+          <button class="seg-btn ${sidebarGroupMode === "day" ? "active" : ""}" id="grpDayBtn">${isStatic ? "By Type" : "Day-wise"}</button>
           <button class="seg-btn ${sidebarGroupMode === "pillar" ? "active" : ""}" id="grpPillarBtn">By Pillar</button>
         </div>
-        <button class="btn" id="sortOrderBtn" title="Toggle chronological order">${sidebarSortAsc ? "↑ Oldest" : "↓ Latest"}</button>
+        <button class="btn" id="sortOrderBtn" title="Toggle sort order">${isStatic ? (sidebarSortAsc ? "A–Z" : "🔥 News") : (sidebarSortAsc ? "↑ Oldest" : "↓ Latest")}</button>
       </div>
-      ${curMode === "assam" ? `
-        <div class="week-range-bar ${hasQ ? "is-search-overridden" : ""}" role="group" aria-label="Assam week filter">
-          ${ASSAM_RANGES.map(r => `<button class="wk-chip ${curAssamRange === r.key ? "active" : ""}" data-rangekind="assam" data-range="${r.key}">${r.label}</button>`).join("")}
-        </div>
-      ` : `
-        <div class="week-range-bar ${hasQ ? "is-search-overridden" : ""}" role="group" aria-label="National month filter">
-          ${NAT_RANGES.map(r => `<button class="wk-chip ${curNatRange === r.key ? "active" : ""}" data-rangekind="national" data-range="${r.key}">${r.label}</button>`).join("")}
-        </div>
-      `}
+      ${filterChipsHtml}
     `;
 
     if (!ordered.length) {
@@ -685,18 +763,22 @@
   function updateStatusPill(topics) {
     const pill = document.getElementById("flowStatusPill");
     if (!pill) return;
+    const isStatic = curMode === "static";
     if (activeTopicId) {
       const t = topics.find(x => x.id === activeTopicId);
       if (t) {
         const openCount = [...openDeepNodes].filter(id => id.startsWith(t.id + "__")).length;
+        const boxLabel = isStatic ? "Static Core open" : "News & Highlights open";
         const stateText = expandedTopics.has(t.id)
-          ? `News & Highlights open${openCount ? ` · ${openCount} explanation box${openCount === 1 ? "" : "es"} open` : ""} — click header to close`
-          : "Click topic box to open News & Highlights";
+          ? `${boxLabel}${openCount ? ` · ${openCount} explanation box${openCount === 1 ? "" : "es"} open` : ""} — click header to close`
+          : `Click box to open ${isStatic ? "Static Core" : "News & Highlights"}`;
         pill.textContent = `${shortDateLabel(t.date)} · ${t.title} — ${stateText}`;
         return;
       }
     }
-    pill.textContent = `${topics.length} day topics — click any box to open News & Highlights, click again to close`;
+    pill.textContent = isStatic
+      ? `${topics.length} static concepts — click any box to open Static Core Foundation, click again to close`
+      : `${topics.length} day topics — click any box to open News & Highlights, click again to close`;
   }
 
   function buildSummaryBoxHtml(t) {
@@ -752,20 +834,59 @@
       </div>
     ` : "";
 
+    const isStatic = curMode === "static";
+    const ncertHtml = isStatic && t.ncert
+      ? `<div class="static-ncert-bar"><strong>📖 Reference:</strong> ${escapeHtml(t.ncert)}</div>`
+      : "";
+
+    let crossLinksHtml = "";
+    if (isStatic && Array.isArray(t.caLinks) && t.caLinks.length) {
+      const shown = t.caLinks.slice(0, 6);
+      const extra = t.caLinks.length - shown.length;
+      crossLinksHtml = `
+        <div class="cross-link-bar">
+          <div class="cross-link-head">📰 Triggered in Current Affairs (${t.caLinks.length}${extra > 0 ? `, showing latest ${shown.length}` : ""})</div>
+          <div class="cross-link-list">
+            ${shown.map(lk => {
+              const shortT = lk.title.length > 36 ? lk.title.slice(0, 35) + "…" : lk.title;
+              return `<button class="cross-link-chip to-ca" data-jump-mode="${escapeHtml(lk.mode)}" data-jump-subj="${escapeHtml(lk.subj)}" data-jump-id="${escapeHtml(lk.id)}">${escapeHtml(shortDateLabel(lk.date))} · ${escapeHtml(shortT)} →</button>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    } else if (!isStatic) {
+      const staticLinks = getCaToStaticLinks(t.id);
+      if (staticLinks.length) {
+        crossLinksHtml = `
+          <div class="cross-link-bar">
+            <div class="cross-link-head">📘 Linked Static Concepts (tap to study static base)</div>
+            <div class="cross-link-list">
+              ${staticLinks.map(lk => {
+                const shortT = lk.title.length > 42 ? lk.title.slice(0, 41) + "…" : lk.title;
+                return `<button class="cross-link-chip" data-jump-mode="static" data-jump-subj="${escapeHtml(lk.subj)}" data-jump-id="${escapeHtml(lk.id)}">📘 ${escapeHtml(shortT)} →</button>`;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+    }
+
     return `
       <div class="summary-kicker-row" data-close-summary="${escapeHtml(t.id)}" title="Click header to close this box">
-        <span class="summary-kicker">What's in News &amp; Key Highlights</span>
+        <span class="summary-kicker">${isStatic ? "Static Core Foundation" : "What's in News &amp; Key Highlights"}</span>
         <span class="summary-head-right">
           <button class="mini-chip-btn ${isSumRevised ? "checked" : ""}" data-action="revise" data-sec="${escapeHtml(sumRevId)}">${isSumRevised ? "✓ Revised" : "Mark ✓"}</button>
           <span class="mini-chip-btn">✕</span>
         </span>
       </div>
+      ${ncertHtml}
       ${blocksHtml}
       ${moreToggleHtml}
       <div class="summary-gemini-bar">
         <a class="gemini-btn" href="${escapeHtml(buildGeminiSearchUrl(t))}" target="_blank" rel="noopener">✨ Search in Gemini</a>
         <button class="gemini-btn gemini-btn-ghost" data-gemini-app="${escapeHtml(t.id)}">Copy &amp; Open Gemini ↗</button>
       </div>
+      ${crossLinksHtml}
       ${deepBranchesHtml}
     `;
   }
@@ -895,12 +1016,13 @@
   }
 
   function renderTreeFlow(topics) {
-    const def = SUBJECT_DEFS[curMode].find(x => x.key === curSubj) || { label: curSubj };
+    const def = getSubjectDefs().find(x => x.key === curSubj) || { label: curSubj };
     const hexp = getHierarchyExplanations();
     const subjInfo = (hexp.subjects || {})[curSubj] || { summary: "", points: [] };
+    const isStatic = curMode === "static";
 
     document.getElementById("treeTitle").textContent = `${def.label}`;
-    document.getElementById("treeStatsBadge").textContent = `${topics.length} topics`;
+    document.getElementById("treeStatsBadge").textContent = `${topics.length} ${isStatic ? "concepts" : "topics"}`;
     document.getElementById("treeSummary").textContent = subjInfo.summary || "";
 
     const detailEl = document.getElementById("treeSubjectDetail");
@@ -919,16 +1041,20 @@
     }
 
     document.getElementById("treeByPillarBtn").classList.toggle("active", treeGroupMode === "pillar");
-    document.getElementById("treeByDayBtn").classList.toggle("active", treeGroupMode === "day");
-    document.getElementById("treeSortBtn").textContent = sidebarSortAsc ? "↑ Oldest" : "↓ Latest";
+    const treeDayBtn = document.getElementById("treeByDayBtn");
+    treeDayBtn.classList.toggle("active", treeGroupMode === "day");
+    treeDayBtn.textContent = isStatic ? "By Type" : "Day-wise";
+    document.getElementById("treeSortBtn").textContent = isStatic
+      ? (sidebarSortAsc ? "A–Z" : "🔥 High-Yield")
+      : (sidebarSortAsc ? "↑ Oldest" : "↓ Latest");
 
     const container = document.getElementById("treeContainer");
     if (!topics.length) {
       const q = getSearchQuery();
       container.innerHTML = `
         <div class="tree-pillar" style="padding:1rem;">
-          <div class="tree-pillar-title">${q ? "No topics match your search" : "No topics in this date/week filter"}</div>
-          <p class="tree-pillar-summary">${q ? "Clear your search to browse all topics." : "Tap another month/week chip above or select All."}</p>
+          <div class="tree-pillar-title">${q ? "No topics match your search" : "No items in this filter"}</div>
+          <p class="tree-pillar-summary">${q ? "Clear your search to browse all items." : "Tap another filter chip above or select All."}</p>
         </div>
       `;
       return;
@@ -940,15 +1066,16 @@
     if (treeGroupMode === "day") {
       const dayGroups = new Map();
       for (const t of ordered) {
-        if (!dayGroups.has(t.date)) dayGroups.set(t.date, []);
-        dayGroups.get(t.date).push(t);
+        const grpKey = isStatic ? getStaticTypeLabel(t.staticType) : t.date;
+        if (!dayGroups.has(grpKey)) dayGroups.set(grpKey, []);
+        dayGroups.get(grpKey).push(t);
       }
       for (const [dateLabel, items] of dayGroups.entries()) {
         html += `
           <section class="tree-day-group">
             <div class="tree-day-header">
-              <span>📅 ${escapeHtml(dateLabel)}</span>
-              <span>${items.length} ${items.length === 1 ? "topic" : "topics"}</span>
+              <span>${isStatic ? "📘" : "📅"} ${escapeHtml(dateLabel)}</span>
+              <span>${items.length} ${items.length === 1 ? "item" : "items"}</span>
             </div>
             <div class="tree-day-rail">
               ${items.map(t => buildTreeTopicHtml(t, ordered)).join("")}
@@ -1175,18 +1302,64 @@
         else renderFlowchart(topics, { preserveCamera: true });
       });
     });
+
+    rootEl.querySelectorAll("[data-jump-id]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        jumpCrossTrack(btn.dataset.jumpMode, btn.dataset.jumpSubj, btn.dataset.jumpId);
+      });
+    });
+  }
+
+  function jumpCrossTrack(targetMode, targetSubj, targetId) {
+    // Clear search so target is guaranteed visible
+    const searchEl = document.getElementById("searchInput");
+    if (searchEl && searchEl.value.trim()) {
+      searchEl.value = "";
+    }
+    curMode = targetMode;
+    curSubj = targetSubj;
+
+    // Ensure the active filter includes the target topic
+    if (targetMode === "static") {
+      curStaticFilter = "all";
+    } else if (targetMode === "national") {
+      const t = NATIONAL_TOPICS.find(x => x.id === targetId);
+      if (t && !matchesActiveRange(t)) curNatRange = "all";
+    } else if (targetMode === "assam") {
+      const t = ASSAM_TOPICS.find(x => x.id === targetId);
+      if (t && !matchesActiveRange(t)) curAssamRange = "all";
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(b => {
+      const isAct = b.dataset.mode === curMode;
+      b.classList.toggle("active", isAct);
+      b.setAttribute("aria-selected", String(isAct));
+    });
+
+    activeTopicId = null;
+    expandedTopics.clear();
+    openDeepNodes.clear();
+    expandedMetaNodes.clear();
+    collapsedTreePillars.clear();
+    collapsedTreeClusters.clear();
+
+    updateSearchUiState();
+    renderSubtabs();
+    renderMobileRangeBar();
+    ensureTopicOpenInActiveView(targetId);
   }
 
   /* ============================================================
      2D PAN & ZOOM INTERACTIVE CANVAS FLOWCHART
      ============================================================ */
   function renderFlowchart(topics, opts = {}) {
-    const def = SUBJECT_DEFS[curMode].find(x => x.key === curSubj) || { label: curSubj };
+    const def = getSubjectDefs().find(x => x.key === curSubj) || { label: curSubj };
     const hexp = getHierarchyExplanations();
     const subjInfo = (hexp.subjects || {})[curSubj] || { summary: "", points: [] };
-    document.getElementById("chartTitle").textContent = `${def.label} — Revision Flowchart`;
+    document.getElementById("chartTitle").textContent = `${def.label} — ${curMode === "static" ? "Static Concept Map" : "Revision Flowchart"}`;
     document.getElementById("chartNcert").textContent = subjInfo.summary || "";
-    document.getElementById("chartStatsBadge").textContent = `${topics.length} topics`;
+    document.getElementById("chartStatsBadge").textContent = `${topics.length} ${curMode === "static" ? "concepts" : "topics"}`;
     updateStatusPill(topics);
     updateToolbarButtons();
 
@@ -1195,8 +1368,8 @@
 
     if (!topics.length) {
       const q = getSearchQuery();
-      const emptyTitle = q ? "No topics match your search" : "No topics in this date/week filter";
-      const emptySub = q ? "Clear the search box to restore the flowchart." : "Select 'All' or another month/week range chip.";
+      const emptyTitle = q ? "No topics match your search" : "No items in this filter";
+      const emptySub = q ? "Clear the search box to restore the flowchart." : "Select 'All' or another filter chip.";
       nodesLayer.innerHTML = `<div class="fnode fnode-root" style="left:24px;top:40px;"><div class="fn-kicker">No Match</div><div class="fn-title">${emptyTitle}</div><div class="fn-sub">${emptySub}</div></div>`;
       edgesSvg.innerHTML = "";
       layoutState = { nodeRects: new Map(), worldW: 400, worldH: 200, visibleTopics: [] };
@@ -1236,8 +1409,9 @@
     rootEl.className = `fnode fnode-root ${expandedMetaNodes.has(rootMetaKey) ? "fnode-meta-open" : ""}`;
     rootEl.dataset.nid = "ROOT";
     rootEl.dataset.metaKey = rootMetaKey;
+    const modeLabel = curMode === "static" ? "Static DNA" : curMode === "assam" ? "Assam DNA" : "National DNA";
     rootEl.innerHTML = renderMetaBoxInner(
-      `${curMode === "national" ? "National DNA" : "Assam DNA"} · ${topics.length} Topics`,
+      `${modeLabel} · ${topics.length} ${curMode === "static" ? "Concepts" : "Topics"}`,
       def.label,
       subjInfo,
       rootMetaKey
@@ -1840,12 +2014,28 @@
               <button class="gemini-btn gemini-btn-ghost" data-notes-gemini="${escapeHtml(t.id)}">Copy &amp; Open Gemini ↗</button>
             </div>
           </div>
+          ${curMode === "static" && t.ncert ? `<div class="static-ncert-bar"><strong>📖 Reference:</strong> ${escapeHtml(t.ncert)}</div>` : ""}
           ${t.sections.map(sec => `
             <div class="pt-section">
               <h4>${escapeHtml(sec.heading)}</h4>
               <ul>${sec.bullets.map(b => `<li>${formatBulletHtml(b)}</li>`).join("")}</ul>
             </div>
           `).join("")}
+          ${curMode === "static" && Array.isArray(t.caLinks) && t.caLinks.length ? `
+            <div class="cross-link-bar">
+              <div class="cross-link-head">📰 Triggered in Current Affairs (${t.caLinks.length})</div>
+              <div class="cross-link-list">
+                ${t.caLinks.slice(0, 8).map(lk => `<button class="cross-link-chip to-ca" data-jump-mode="${escapeHtml(lk.mode)}" data-jump-subj="${escapeHtml(lk.subj)}" data-jump-id="${escapeHtml(lk.id)}">${escapeHtml(shortDateLabel(lk.date))} · ${escapeHtml(lk.title)} →</button>`).join("")}
+              </div>
+            </div>
+          ` : (curMode !== "static" && getCaToStaticLinks(t.id).length ? `
+            <div class="cross-link-bar">
+              <div class="cross-link-head">📘 Linked Static Concepts</div>
+              <div class="cross-link-list">
+                ${getCaToStaticLinks(t.id).map(lk => `<button class="cross-link-chip" data-jump-mode="static" data-jump-subj="${escapeHtml(lk.subj)}" data-jump-id="${escapeHtml(lk.id)}">📘 ${escapeHtml(lk.title)} →</button>`).join("")}
+              </div>
+            </div>
+          ` : "")}
           ${t.question ? `
             <details class="mcq-box">
               <summary>${escapeHtml(qLabel)} (Tap to expand)</summary>
@@ -1867,6 +2057,11 @@
       btn.addEventListener("click", () => {
         const t = getFilteredTopics().find(x => x.id === btn.dataset.notesGemini);
         if (t) openGeminiAppWithPrompt(t);
+      });
+    });
+    container.querySelectorAll("[data-jump-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        jumpCrossTrack(btn.dataset.jumpMode, btn.dataset.jumpSubj, btn.dataset.jumpId);
       });
     });
   }
@@ -1939,6 +2134,7 @@
         collapsedTreeClusters.clear();
         if (curMode === "national") curSubj = "Polity";
         if (curMode === "assam") curSubj = "Assam Polity";
+        if (curMode === "static") curSubj = "Static Polity";
         renderSubtabs();
         renderMobileRangeBar();
         renderView({ fitOnRender: true });

@@ -38,7 +38,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.js index.html scripts/sync_state.json
+          git add data.js static_data.js index.html scripts/sync_state.json
           if ! git diff --cached --quiet; then
             git commit -m "Auto-sync SPM DNA ($(date -u '+%Y-%m-%d'))"
             git push

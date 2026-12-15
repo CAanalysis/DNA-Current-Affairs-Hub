@@ -215,6 +215,7 @@ a:hover { text-decoration: underline; }
   transition: 0.15s;
 }
 .mode-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.mode-btn.mode-btn-static.active { background: var(--accent-4); border-color: var(--accent-4); color: #fff; }
 
 .subtab-bar { display: flex; gap: 0.38rem; flex-wrap: wrap; }
 .subtab-btn {
@@ -1364,6 +1365,66 @@ a:hover { text-decoration: underline; }
 .b-pillar { background: rgba(52, 211, 153, 0.15); color: var(--accent-2); }
 .b-src { background: rgba(167, 139, 250, 0.15); color: var(--accent-4); }
 .b-rev { background: rgba(52, 211, 153, 0.2); color: var(--accent-2); }
+.b-freq { background: rgba(245, 158, 11, 0.18); color: var(--accent-3); }
+
+/* Static_DNA NCERT Banner & Two-Way CA <-> Static Cross-Links */
+.static-ncert-bar {
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  border-left: 3.5px solid var(--accent-2);
+  border-radius: 8px;
+  padding: 0.42rem 0.62rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+.static-ncert-bar strong { color: var(--accent-2); }
+
+.cross-link-bar {
+  margin-top: 0.52rem;
+  padding-top: 0.48rem;
+  border-top: 1px solid var(--border);
+}
+.cross-link-head {
+  font-size: 0.69rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin-bottom: 0.34rem;
+}
+.cross-link-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+}
+.cross-link-chip {
+  background: rgba(167, 139, 250, 0.13);
+  border: 1px solid rgba(167, 139, 250, 0.36);
+  color: var(--accent-4);
+  border-radius: 8px;
+  padding: 0.26rem 0.54rem;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.3;
+  transition: 0.15s;
+}
+.cross-link-chip:hover {
+  background: rgba(167, 139, 250, 0.24);
+  border-color: var(--accent-4);
+}
+.cross-link-chip.to-ca {
+  background: rgba(96, 165, 250, 0.13);
+  border-color: rgba(96, 165, 250, 0.36);
+  color: var(--accent);
+}
+.cross-link-chip.to-ca:hover {
+  background: rgba(96, 165, 250, 0.24);
+  border-color: var(--accent);
+}
 
 /* Linear Reading Notes View */
 .topics-list { display: flex; flex-direction: column; gap: 1rem; }
@@ -1582,15 +1643,15 @@ details.mcq-box pre {
   }
   .mode-tabs {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.38rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.32rem;
     width: 100%;
     max-width: 100%;
     min-width: 0;
   }
   .mode-btn {
-    padding: 0.5rem 0.5rem;
-    font-size: 0.78rem;
+    padding: 0.48rem 0.28rem;
+    font-size: 0.73rem;
     text-align: center;
     min-height: 40px;
     min-width: 0;
@@ -1687,6 +1748,11 @@ details.mcq-box pre {
     padding: 0.34rem 0.62rem;
     font-size: 0.74rem;
     min-height: 34px;
+  }
+  .cross-link-chip {
+    padding: 0.4rem 0.65rem;
+    font-size: 0.78rem;
+    min-height: 36px;
   }
   .btn { padding: 0.42rem 0.68rem; font-size: 0.78rem; min-height: 36px; }
   .side-topic { padding: 0.62rem 0.7rem; }
