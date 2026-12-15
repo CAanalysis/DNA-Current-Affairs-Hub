@@ -7,8 +7,273 @@ comparisons, Prelims traps, and Mains analytical frameworks.
 
 CHAPTERS_PART_1 = [
     # =========================================================================
-    # POLITY & CONSTITUTION (9 Chapters)
+    # POLITY & CONSTITUTION (16 Chapters — Laxmikanth, D.D. Basu, NCERT, Coaching Notes)
     # =========================================================================
+    {
+        "id": "S_POL_PREAMBLE_SALIENT",
+        "subj": "Static Polity",
+        "pillar": "Constitutional Framework & Rights",
+        "cluster": "Preamble, Philosophy & Salient Features",
+        "staticType": "articles",
+        "title": "Preamble, Salient Features & Borrowed Sources of the Indian Constitution",
+        "ncert": "M. Laxmikanth — Ch. 3–4 (Salient Features & Preamble) · D.D. Basu · NCERT Class 11 — Ch. 1 & 10",
+        "keywords": ["preamble", "secular", "socialist", "sovereign", "republic", "fraternity", "42nd amendment", "kesavananda", "berubari", "borrowed", "constitution day"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "What is the Preamble? Think of the Preamble as the 'Identity Card' (N.A. Palkhivala) or 'Executive Summary' of the entire Constitution—written AFTER the rest of the Constitution was drafted so it faithfully captures its soul, philosophy, and goals (based on Nehru's Objectives Resolution, 13 Dec 1946).",
+                    "Everyday Meaning of Key Words: 'Sovereign' = no outside power dictates India's laws; 'Republic' = Head of State (President) is ELECTED, not a hereditary monarch like the UK; 'Secular' (Indian model) = Positive Secularism (Sarva Dharma Sambhava — equal respect to all religions, NOT anti-religion separation like France's Laïcité!); 'Fraternity' = shared brotherhood ensuring dignity of the individual and unity of the nation."
+                ]
+            },
+            {
+                "heading": "4 Ingredients, 42nd Amendment & Judicial Evolution",
+                "bullets": [
+                    "4 Core Elements of Preamble: (1) Source of Authority = 'We, the People of India'; (2) Nature of State = Sovereign, Socialist, Secular, Democratic, Republic; (3) Objectives = Justice (Social, Economic, Political — Russian Revolution), Liberty (Thought, Expression, Belief, Faith, Worship), Equality (Status & Opportunity), Fraternity (French Revolution); (4) Date of Adoption = 26 November 1949.",
+                    "42nd Constitutional Amendment Act (1976): Amended the Preamble ONCE (and only once!) adding 3 words—'Socialist', 'Secular', and 'Integrity'.",
+                    "Is Preamble Part of the Constitution? Berubari Union Case (1960): NO (only a key to minds of makers). Kesavananda Bharati Case (1973): YES, integral part and CAN be amended under Art. 368 WITHOUT destroying Basic Structure! LIC of India Case (1995): Reaffirmed as integral part.",
+                    "Key Borrowed Sources (High-Yield Table): GOI Act 1935 (Federal scheme, Governor, Judiciary, PSCs, Emergency); UK (Parliamentary govt, Rule of Law, Single Citizenship, Writs, Cabinet system); USA (Fundamental Rights, Judicial Review, Impeachment of President, VP post, Preamble idea); Ireland (DPSPs, RS nominations, Presidential election method); Canada (Federation with strong Centre, Residuary powers with Centre, Governor appointment by Centre); Australia (Concurrent List, Joint Sitting Art. 108); Weimar Germany (Suspension of FRs during Emergency); USSR (Fundamental Duties, Ideals of Justice); South Africa (Amendment procedure Art. 368)."
+                ]
+            },
+            {
+                "heading": "Prelims Traps & Key Distinctions",
+                "bullets": [
+                    "Trap 1 — Non-Justiciable & Neither Source nor Prohibition of Power: Courts CANNOT enforce the Preamble directly on its own—it is used as an interpretive lens when constitutional text is ambiguous.",
+                    "Trap 2 — Exact Sequence of Words (Frequently Asked!): Sovereign → Socialist → Secular → Democratic → Republic; Justice: Social, Economic, Political (3); Liberty: Thought, Expression, Belief, Faith, Worship (5); Equality: Status, Opportunity (2).",
+                    "Trap 3 — Democratic Socialism vs. Communistic Socialism: Indian socialism (Supreme Court in D.S. Nakara case) is democratic/mixed-economy socialism aimed at ending poverty and inequality, NOT state abolition of all private property."
+                ]
+            },
+            {
+                "heading": "Mains Analytical Dimensions",
+                "bullets": [
+                    "Transformative Constitutionalism: The Constitution isn't just a legal contract; it is a social-revolution instrument meant to dismantle caste, gender, and feudal hierarchies.",
+                    "Constitutional Synthesis: Balances Parliamentary Sovereignty (UK) with Judicial Supremacy (USA) through the Basic Structure doctrine."
+                ]
+            }
+        ]
+    },
+    {
+        "id": "S_POL_FR_OVERVIEW",
+        "subj": "Static Polity",
+        "pillar": "Constitutional Framework & Rights",
+        "cluster": "Fundamental Rights & Personal Liberty",
+        "staticType": "articles",
+        "title": "Fundamental Rights Complete Guide (Art. 12–35): Equality, Freedoms, Secularism & Minorities",
+        "ncert": "M. Laxmikanth — Ch. 8 (Fundamental Rights) · D.D. Basu · Vision/Vajiram Polity Notes",
+        "keywords": ["article 12", "article 13", "article 14", "article 15", "article 16", "article 19", "article 25", "article 29", "article 30", "reservation", "ews", "free speech", "hate speech", "minority", "equality", "creamy layer"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "Why Fundamental Rights (Part III — 'Magna Carta of India') Matter Daily: They are enforceable shields protecting individuals primarily AGAINST arbitrary actions of the State (though Art. 15(2), 17, 23, 24 also apply against private individuals!). Whenever a citizen challenges censorship, discriminatory hiring, or illegal arrest, Part III is the weapon.",
+                    "Equality Is NOT Identical Treatment (Art. 14): Treating a marathon runner and a person on crutches with identical rules isn't fairness. Hence 'Equal Protection of Laws' (USA) permits Reasonable Classification (intelligible differentia + rational nexus)—the legal basis for affirmative action/reservations alongside 'Equality before Law' (UK, Dicey's Rule of Law)."
+                ]
+            },
+            {
+                "heading": "Six Fundamental Rights & Core Articles (12–35)",
+                "bullets": [
+                    "Article 12 ('State') & Article 13 (Judicial Review): Art. 12 defines State (Union/State Govts, Legislatures, Local Bodies, statutory/public authorities — NOT judiciary in its judicial capacity). Art. 13 declares any law inconsistent with FRs void (Doctrines of Eclipse, Severability, and Waiver—citizens CANNOT waive FRs!).",
+                    "Right to Equality (Art. 14–18): Art. 14 (Equality before law); Art. 15 (No discrimination on ONLY religion, race, caste, sex, place of birth + 15(6) 10% EWS quota via 103rd Amendment); Art. 16 (Equal public employment + 16(4) OBC/SC/ST reservations, Indra Sawhney 50% cap & Creamy Layer, M. Nagaraj / Jarnail Singh for promotions); Art. 17 (Abolition of Untouchability — absolute!); Art. 18 (Abolition of Titles — Bharat Ratna/Padma awards allowed per Balaji Raghavan case if not used as prefixes/suffixes).",
+                    "Right to Freedom (Art. 19–22): Art. 19(1)(a)–(g) grants 6 freedoms ONLY to citizens (Speech & Expression, Peaceful Assembly without arms, Associations/Cooperatives, Free Movement, Residence, Profession)—each subject to specific 'Reasonable Restrictions' (e.g., Art. 19(2): sovereignty, security, friendly relations, public order, decency/morality, contempt of court, defamation, incitement). Art. 20 (No ex-post-facto criminal law, No double jeopardy, No self-incrimination — Selvi case bans forced narco-analysis!).",
+                    "Against Exploitation (Art. 23–24), Religion (Art. 25–28) & Minorities (Art. 29–30): Art. 23 (Bans human trafficking & forced labour/begar); Art. 24 (Bans hazardous child labour <14 yrs); Art. 25–28 (Freedom of conscience & religion subject to public order, morality, health — Essential Religious Practices test); Art. 29 (Any section of citizens conserving distinct language/script/culture); Art. 30 (Religious & linguistic minorities' right to establish & administer educational institutions)."
+                ]
+            },
+            {
+                "heading": "Prelims Traps & Key Distinctions",
+                "bullets": [
+                    "Trap 1 — Citizens ONLY vs. All Persons: Articles 15, 16, 19, 29, and 30 are available ONLY to Indian citizens (NOT foreigners or corporations for Art. 19!). All other FRs apply to both citizens and foreigners.",
+                    "Trap 2 — Right to Property (44th Amendment, 1978): Deleted from Fundamental Rights (former Art. 19(1)(f) & Art. 31) and placed as a Constitutional/Legal Right under Article 300A (Part XII)!",
+                    "Trap 3 — Minority Definition: The Constitution uses the word 'Minority' (Art. 29–30) but does NOT define it! Under TMA Pai case (2002), minority status for Art. 30 is determined STATE-WISE, not nationally."
+                ]
+            },
+            {
+                "heading": "Mains Analytical Dimensions",
+                "bullets": [
+                    "Proportionality Test (Puttaswamy 2017): Any state restriction on FRs (like internet shutdowns per Anuradha Bhasin case or surveillance) must pass 4 prongs—Legality, Legitimate Goal, Suitability/Necessity (least restrictive means), and Balancing.",
+                    "Sub-classification of SCs/STs (Davinder Singh 2024, 6:1): Supreme Court overruled E.V. Chinnaiah, allowing states to sub-classify SCs/STs based on empirical backwardness data to ensure benefits reach the most marginalized."
+                ]
+            }
+        ]
+    },
+    {
+        "id": "S_POL_DPSP_FD",
+        "subj": "Static Polity",
+        "pillar": "Constitutional Framework & Rights",
+        "cluster": "Preamble, Philosophy & Salient Features",
+        "staticType": "articles",
+        "title": "Directive Principles (DPSP, Art. 36–51) & Fundamental Duties (Art. 51A)",
+        "ncert": "M. Laxmikanth — Ch. 9–10 (DPSPs & Fundamental Duties) · NCERT Class 11 — Ch. 2",
+        "keywords": ["dpsp", "directive principles", "uniform civil code", "article 44", "fundamental duties", "article 51a", "swaran singh", "minerva mills", "welfare state", "panchayat", "article 40", "article 39"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "FRs vs. DPSPs Analogy: Fundamental Rights are 'Do NOT cross these boundaries' rules restraining the government (Political Democracy). DPSPs (Part IV, borrowed from Ireland) are 'Build this kind of fair society' goals guiding every Parliament and State Assembly (Social & Economic Democracy — the Welfare State!).",
+                    "Why Non-Justiciable (Art. 37)? In 1950, a newly independent India didn't yet have money to guarantee universal jobs, old-age pensions, or free legal aid on Day 1—so makers made DPSPs 'fundamental in the governance of the country' rather than court-enforceable immediately. Almost every major law (MGNREGA, RTE, Maternity Benefit, Panchayati Raj, Legal Aid NALSA) grew straight out of DPSPs!"
+                ]
+            },
+            {
+                "heading": "Classification of DPSPs, Amendments & Fundamental Duties",
+                "bullets": [
+                    "Three Ideological Streams of DPSPs (not explicitly labelled in Constitution, standard Laxmikanth grouping): (1) Socialistic — Art. 38 (welfare/reduce inequality), Art. 39 (livelihood, equal pay, prevent wealth concentration), Art. 39A (free legal aid — 42nd Amend), Art. 41 (right to work/public assistance), Art. 43A (workers' participation in management — 42nd Amend); (2) Gandhian — Art. 40 (Village Panchayats), Art. 43 (cottage industries), Art. 43B (cooperatives — 97th Amend), Art. 46 (SC/ST/weaker sections), Art. 47 (prohibit intoxicants), Art. 48 (cow protection/agri); (3) Liberal-Intellectual — Art. 44 (Uniform Civil Code), Art. 45 (early childhood care 0–6 yrs — modified by 86th Amend), Art. 48A (environment & wildlife — 42nd Amend), Art. 49 (monuments), Art. 50 (separate Judiciary from Executive), Art. 51 (international peace).",
+                    "FR vs. DPSP Judicial Balance: Champakam Dorairajan (1951) → FRs prevail; Golaknath (1967) → FRs unamendable; Kesavananda Bharati (1973) → upheld Art. 31C giving Art. 39(b)&(c) priority over Art. 14/19; Minerva Mills (1980) → struck down blanket priority of ALL DPSPs, holding that FRs and DPSPs are 'two wheels of a chariot' whose harmony is Basic Structure!",
+                    "Fundamental Duties (Part IVA, Art. 51A): Added by 42nd Amendment (1976) on Sardar Swaran Singh Committee recommendation (borrowed from USSR) with 10 duties; 86th Amendment (2002) added the 11th duty (parents' duty to provide education to children aged 6–14). Verma Committee (1999) identified laws enforcing duties (Prevention of Insults to National Honour Act, WPA 1972, RPA 1951)."
+                ]
+            },
+            {
+                "heading": "Prelims Traps & Key Distinctions",
+                "bullets": [
+                    "Trap 1 — Fundamental Duties Apply ONLY to Citizens: Unlike several FRs, Art. 51A duties apply strictly to Indian citizens (NOT foreigners) and are non-justiciable unless backed by statute.",
+                    "Trap 2 — Swaran Singh Rejections: The Committee recommended duty to PAY TAXES and penalties for non-compliance—Congress government REJECTED both, so 'paying taxes' is NOT a Fundamental Duty!",
+                    "Trap 3 — Directives Outside Part IV: Art. 335 (SC/ST claims in services), Art. 350A (mother-tongue primary education), and Art. 351 (development of Hindi) are also non-justiciable directives outside Part IV!"
+                ]
+            }
+        ]
+    },
+    {
+        "id": "S_POL_UNION_EXECUTIVE",
+        "subj": "Static Polity",
+        "pillar": "Constitutional Framework & Rights",
+        "cluster": "Union Executive & Presidential Powers",
+        "staticType": "articles",
+        "title": "Union Executive: President, Vice-President, PM & Council of Ministers (Art. 52–78)",
+        "ncert": "M. Laxmikanth — Ch. 17–21 (Union Executive) · NCERT Class 11 — Ch. 4 (Executive)",
+        "keywords": ["president", "vice president", "prime minister", "council of ministers", "ordinance", "article 123", "pardon", "article 72", "impeachment", "article 61", "article 74", "article 75", "cabinet"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "Nominal vs. Real Executive: The President (Art. 52–53) is the Head of State ('First Citizen') symbolizing national unity, while the Prime Minister & Council of Ministers (Art. 74–75) form the Real Executive. Under the 42nd & 44th Amendments, the President is BOUND by Cabinet advice (may return it ONCE for reconsideration, then MUST accept it!).",
+                    "Why Ordinances (Art. 123) Exist: Parliament doesn't sit year-round. If an urgent crisis erupts while Parliament is in recess, the President can promulgate a temporary law ('Ordinance')—but it isn't a shortcut to bypass Parliament, and lapses 6 weeks after Parliament reassembles unless approved!"
+                ]
+            },
+            {
+                "heading": "Elections, Impeachment, Ordinances & Pardoning Powers",
+                "bullets": [
+                    "Presidential Election (Art. 54–55): Indirect election by Proportional Representation via Single Transferable Vote (secret ballot). Electoral College = ONLY ELECTED MPs (LS + RS) + ELECTED MLAs of States + ELECTED MLAs of Delhi & Puducherry (NO nominated members, NO Legislative Council MLCs!). Value of MLA vote = State Pop (1971) / (Elected MLAs × 1000).",
+                    "Impeachment of President (Art. 61): Quasi-judicial procedure on ONLY ONE ground—'Violation of the Constitution' (not defined!). Can start in EITHER House (1/4th notice + 14 days), passed by 2/3rd of TOTAL membership of BOTH Houses! Note: NOMINATED MPs CAN vote in impeachment (though they couldn't vote in election!), while State MLAs do NOT participate.",
+                    "Ordinance Power (Art. 123 President / Art. 213 Governor): Can be issued ONLY when at least ONE House is not in session. Max life without Parliamentary approval = 6 months + 6 weeks! Supreme Court (D.C. Wadhwa 1987 & Krishna Kumar Singh 2017): Repeated re-promulgation of ordinances without placing them before legislature is a 'fraud on the Constitution'!",
+                    "Pardoning Powers — President (Art. 72) vs. Governor (Art. 161): 5 forms—Pardon, Commutation (lighter form), Remission (shorter period), Respite (special grounds like pregnancy), Reprieve (temporary stay). ONLY President can pardon Death Sentences and Court-Martial (military) sentences; Governor can commute/remit/suspend death sentence under state law but CANNOT fully pardon it!",
+                    "Prime Minister & Council of Ministers (Art. 74, 75, 78): Ministers hold office during President's pleasure (Individual Responsibility to President) and are Collectively Responsible ONLY to Lok Sabha (Art. 75(3)). 91st Amendment caps CoM size at 15% of Lok Sabha strength."
+                ]
+            },
+            {
+                "heading": "Prelims Traps & Key Distinctions",
+                "bullets": [
+                    "Trap 1 — Vice-President Election vs. President Election: VP's Electoral College includes ALL MPs (BOTH Elected AND Nominated!) of Lok Sabha & Rajya Sabha, and NO State MLAs! VP removal needs Effective Majority in Rajya Sabha + Simple Majority in Lok Sabha (no formal impeachment ground specified).",
+                    "Trap 2 — 'Cabinet' Word in Constitution: Appears ONLY ONCE—in Article 352 (inserted by 44th Amendment, 1978, requiring written advice of the Union Cabinet to proclaim National Emergency!).",
+                    "Trap 3 — Veto Powers: Indian President has Absolute, Suspensive (NOT for Money Bills), and Pocket Veto (unlimited duration—unlike US President's 10-day limit)—NO Qualified Veto."
+                ]
+            }
+        ]
+    },
+    {
+        "id": "S_POL_CITIZENSHIP_OCI",
+        "subj": "Static Polity",
+        "pillar": "Constitutional Framework & Rights",
+        "cluster": "Citizenship & Constitutional Identity",
+        "staticType": "articles",
+        "title": "Citizenship (Part II, Art. 5–11 & Citizenship Act, 1955), NRI vs. OCI Framework",
+        "ncert": "M. Laxmikanth — Ch. 6 (Citizenship) · Ministry of Home Affairs",
+        "keywords": ["citizenship", "article 5", "article 11", "oci", "nri", "pio", "naturalisation", "dual citizenship", "citizenship act"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "Single Citizenship in a Federal Country: Unlike the USA (where you are simultaneously a citizen of Texas and the USA), India adopted Single Citizenship (borrowed from UK)—whether you live in Assam, Tamil Nadu, or Maharashtra, you are purely a Citizen of India with equal voting and movement rights everywhere.",
+                    "NRI vs. OCI in Daily Life: An NRI (Non-Resident Indian) is an INDIAN CITIZEN holding an Indian passport who lives abroad for work/study (can vote in Indian elections!). An OCI (Overseas Citizen of India) is a FOREIGN CITIZEN of Indian origin holding a foreign passport with a lifelong multi-entry Indian visa (CANNOT vote, CANNOT hold constitutional office, CANNOT buy agricultural land!)."
+                ]
+            },
+            {
+                "heading": "Constitutional Articles & Citizenship Act, 1955",
+                "bullets": [
+                    "Articles 5–11 (Part II): Only determined who became Indian citizens at commencement (26 Jan 1950)—Art. 5 (domicile), Art. 6 (migrants from Pakistan), Art. 7 (returnees from Pakistan), Art. 8 (PIOs abroad), Art. 9 (voluntary acquisition of foreign citizenship automatically ends Indian citizenship!).",
+                    "Article 11: Grants PARLIAMENT plenary power to regulate acquisition and termination of citizenship—exercised via the Citizenship Act, 1955 (amended 1985 [Sec. 6A Assam Accord], 1986, 1992, 2003, 2005, 2015, 2019 [CAA]).",
+                    "5 Modes of Acquisition (1955 Act): (1) Birth (post-2004: at least 1 parent Indian citizen & other NOT illegal migrant); (2) Descent (born outside India to Indian parent); (3) Registration (PIOs, spouses of Indian citizens residing 7 yrs); (4) Naturalisation (11 yrs residence in India — reduced to 5 yrs for CAA 2019 persecuted minorities from Pak/Bang/Afg who entered on/before 31 Dec 2014); (5) Incorporation of Territory (e.g., Pondicherry, Sikkim).",
+                    "3 Modes of Loss: Renunciation (voluntary), Termination (automatic upon acquiring foreign citizenship), Deprivation (compulsory by Central Govt for fraud/disloyalty)."
+                ]
+            },
+            {
+                "heading": "Prelims Traps & Key Distinctions",
+                "bullets": [
+                    "Trap 1 — OCI Is NOT Dual Citizenship: India strictly prohibits Dual Citizenship under Art. 9—OCI is only a lifelong visa + economic/educational parity card (PIO card was merged into OCI in 2015).",
+                    "Trap 2 — President Eligibility: Unlike the USA (where ONLY a natural-born citizen can become President), in India BOTH a citizen by birth AND a naturalized citizen are eligible to become President!"
+                ]
+            }
+        ]
+    },
+    {
+        "id": "S_POL_EMERGENCY",
+        "subj": "Static Polity",
+        "pillar": "Constitutional Framework & Rights",
+        "cluster": "Federalism, States & Governor",
+        "staticType": "articles",
+        "title": "Emergency Provisions (Part XVIII): National (Art. 352), President's Rule (356) & Financial (360)",
+        "ncert": "M. Laxmikanth — Ch. 16 (Emergency Provisions) · D.D. Basu",
+        "keywords": ["emergency", "article 352", "article 356", "article 360", "president's rule", "armed rebellion", "article 358", "article 359", "44th amendment", "bommai"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "Why Unitary Conversion Without Amending the Constitution? Dr. B.R. Ambedkar highlighted a unique strength of Indian federalism—in peacetime it operates federally, but during war or severe internal breakdown it can temporarily convert into a unified command ('Emergency') so the nation acts swiftly as one unit.",
+                    "44th Amendment (1978) Safeguards: After the 1975–77 Internal Emergency exposed loopholes, Parliament inserted ironclad democratic brakes—replacing vague 'internal disturbance' with 'armed rebellion', requiring WRITTEN Cabinet advice, mandating Parliamentary approval within 1 month, and protecting Articles 20 & 21 forever!"
+                ]
+            },
+            {
+                "heading": "Comparison of the Three Emergencies (Prelims Goldmine)",
+                "bullets": [
+                    "1. National Emergency (Art. 352): Grounds = War, External Aggression, OR Armed Rebellion (replaced 'internal disturbance' via 44th Amend). Needs WRITTEN advice of Union Cabinet. Parliamentary Approval: Within 1 MONTH by SPECIAL MAJORITY of both Houses; extended every 6 months indefinitely. Revocation: President anytime, OR mandatory if Lok Sabha passes Simple Majority disapproval resolution (1/10th LS members can force special sitting!). Invoked 3 times: 1962 (China), 1971 (Pakistan), 1975 (Internal).",
+                    "2. President's Rule / State Emergency (Art. 356 & 365): Grounds = Failure of constitutional machinery in a State (Art. 356) or non-compliance with Union directives (Art. 365). Approval: Within 2 MONTHS by SIMPLE MAJORITY; extended 6 months at a time up to MAX 3 YEARS (beyond 1 year ONLY if Art. 352 Emergency is active OR ECI certifies polls cannot be held!). State Assembly is suspended/dissolved; NO impact on Fundamental Rights!",
+                    "3. Financial Emergency (Art. 360): Ground = Threat to financial stability/credit of India. Approval: Within 2 MONTHS by SIMPLE MAJORITY; once approved, continues INDEFINITELY with NO repeated 6-month renewals! Allows reduction of salaries even of Supreme Court/High Court Judges. NEVER proclaimed in India so far."
+                ]
+            },
+            {
+                "heading": "Effect on Fundamental Rights (Art. 358 vs. Art. 359 — Classic Trap!)",
+                "bullets": [
+                    "Article 358 (Art. 19 ONLY): Automatically suspends Art. 19 freedoms ONLY during EXTERNAL Emergency (War/External Aggression)—NOT during Armed Rebellion! Applies across all of India and revives automatically when Emergency ends.",
+                    "Article 359 (Other FRs): Does NOT suspend the rights themselves—only suspends their COURT ENFORCEMENT by specific Presidential Order for specified FRs. Under 44th Amendment, Articles 20 (protection in conviction) and 21 (life & liberty) can NEVER be suspended even during war!"
+                ]
+            }
+        ]
+    },
+    {
+        "id": "S_POL_STATUTORY_COMMITTEES",
+        "subj": "Static Polity",
+        "pillar": "Laws, Judiciary & Governance",
+        "cluster": "Statutory Bodies & Parliamentary Committees",
+        "staticType": "institutions",
+        "title": "Statutory & Regulatory Bodies (NHRC, Lokpal, CVC, CIC, NGT, NITI Aayog) & Parliamentary Committees",
+        "ncert": "M. Laxmikanth — Part VIII (Non-Constitutional Bodies) & Ch. 24 (Parliamentary Committees)",
+        "keywords": ["nhrc", "lokpal", "cvc", "cic", "rti", "ngt", "niti aayog", "parliamentary committee", "pac", "estimates committee", "drsc", "statutory body", "ombudsman"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "Why Parliamentary Committees Are Called 'Mini-Parliaments': On the floor of Lok Sabha/Rajya Sabha, debates are brief, televised, and party-polarized. Inside Parliamentary Committees (closed-door, cross-party, no binding whips!), MPs grill secretaries, invite domain experts, and scrutinize bills and budgets line-by-line!",
+                    "Watchdogs of Everyday Governance: RTI/CIC lets any citizen ask for government files; NGT hears environmental pollution cases fast; NHRC probes custodial abuse; CVC & Lokpal fight public corruption."
+                ]
+            },
+            {
+                "heading": "Key Non-Constitutional Watchdogs",
+                "bullets": [
+                    "NHRC (Protection of Human Rights Act, 1993, amended 2019): Chairperson = retired CJI OR retired SC Judge; 3-year term or age 70. Recommendatory powers (cannot punish directly, cannot probe cases >1 yr old).",
+                    "Lokpal (Lokpal & Lokayuktas Act, 2013): Anti-corruption ombudsman covering PM (with safeguards), Ministers, MPs, and Group A–D officers. Chairperson + up to 8 members (50% judicial, 50% SC/ST/OBC/Minorities/Women).",
+                    "CVC (Central Vigilance Commission — Santhanam Committee 1964, Statutory 2003): Apex vigilance body supervising CBI in Prevention of Corruption Act cases; 4-year term / age 65.",
+                    "CIC (RTI Act, 2005) & NGT (NGT Act, 2010): CIC is final appellate body for RTI transparency (2019 Amendment gave Centre power to set tenure/salaries). NGT is a specialized environmental tribunal guided by Principles of Natural Justice (not bound by CPC 1908), hearing 7 specific Acts (Water, Air, EPA, Forest Conservation, Biodiversity—NOT Wildlife Protection Act 1972 or Indian Forest Act 1927!).",
+                    "NITI Aayog (1 Jan 2015, Executive Resolution — neither Constitutional nor Statutory!): Replaced Planning Commission; policy think tank fostering Cooperative & Competitive Federalism (Governing Council includes PM + ALL State CMs + UT LGs)."
+                ]
+            },
+            {
+                "heading": "Top Financial & Standing Parliamentary Committees (Prelims Favourite)",
+                "bullets": [
+                    "Public Accounts Committee (PAC, est. 1921): 22 members (15 LS + 7 RS), NO Ministers allowed, 1-yr term; by convention chaired by an OPPOSITION MP! Examines CAG audit reports ('friend, philosopher & guide' is CAG).",
+                    "Estimates Committee (est. 1950): Largest committee — 30 members ALL FROM LOK SABHA ONLY (0 from Rajya Sabha!), NO Ministers; suggests 'continuous economy' in budget estimates.",
+                    "Committee on Public Undertakings (CoPU): 22 members (15 LS + 7 RS), NO Ministers; audits PSUs.",
+                    "24 Departmentally Related Standing Committees (DRSCs): 31 members each (21 LS + 10 RS), examine ministry demands for grants and bills referred to them."
+                ]
+            }
+        ]
+    },
     {
         "id": "S_POL_FR_PREVENTIVE",
         "subj": "Static Polity",

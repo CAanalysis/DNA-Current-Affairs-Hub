@@ -547,8 +547,116 @@ CHAPTERS_PART_2 = [
     },
 
     # =========================================================================
-    # ASSAM STATIC — APSC GS PAPER V (6 Chapters)
+    # ASSAM STATIC — APSC GS PAPER V (9 Chapters — Laxmikanth State Polity + Assampedia + SEBA)
     # =========================================================================
+    {
+        "id": "S_ASM_LEGISLATURE_HC",
+        "subj": "Assam Static",
+        "pillar": "Assam Polity, History & Culture",
+        "cluster": "Assam State Executive, Legislature & Judiciary",
+        "staticType": "institutions",
+        "title": "Assam State Executive, Legislative Assembly (126 Seats), Cabinet & Gauhati High Court",
+        "ncert": "M. Laxmikanth — Part IV (State Govt) · Assampedia · APSC GS Paper II & V",
+        "keywords": ["assam legislative assembly", "assam assembly", "gauhati high court", "chief minister", "cabinet", "dispur", "advocate general", "speaker", "mlas", "apsc", "lokayukta"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "How Assam Is Governed Daily: Just as Parliament & Union Cabinet run India from New Delhi, Assam's 126-member unicameral Legislative Assembly and Council of Ministers run the state from Dispur (capital shifted from Shillong to Dispur in 1973 after Meghalaya was carved out in 1972!).",
+                    "Why Gauhati High Court Is Unique in India: Originally established in 1948 as the High Court of Assam, it once served ALL Seven Sister states—even after Meghalaya, Manipur, and Tripura got their own High Courts in 2013, Gauhati High Court STILL has the largest multi-state territorial jurisdiction in India, serving FOUR states (Assam + Nagaland + Mizoram + Arunachal Pradesh)!"
+                ]
+            },
+            {
+                "heading": "Constitutional Structure of Assam's Executive, Legislature & Judiciary",
+                "bullets": [
+                    "Assam Legislative Assembly (Art. 168–212): Unicameral (Assam had a Legislative Council from 1937 to 1947, abolished in 1947; 2013 proposal to revive Vidhan Parishad under Art. 169 remains pending). Total strength = 126 MLAs (Post-2023 ECI Delimitation: 19 ST seats [up from 16] and 9 SC seats [up from 8]). Parliament representation: 14 Lok Sabha seats + 7 Rajya Sabha seats.",
+                    "Governor & State Executive (Art. 153–167): Governor appointed by President (constitutional head with special discretionary duties in Assam under Sixth Schedule & Art. 371B!). Chief Minister & Council of Ministers (Art. 163–164): Collectively responsible to Assam Assembly; capped by 91st Amendment at 15% of 126 = maximum 19 Ministers (including CM), minimum 12.",
+                    "Advocate General of Assam (Art. 165): Highest law officer of the state (must be qualified to be a High Court Judge; holds office during Governor's pleasure; can speak in Assembly without voting under Art. 177).",
+                    "Gauhati High Court (Art. 214–231): Principal Seat at Guwahati with 3 Permanent Benches — Kohima (Nagaland), Aizawl (Mizoram), and Itanagar (Arunachal Pradesh). Chief Justice & Judges appointed by President via SC Collegium.",
+                    "Key State Watchdogs: Assam Public Service Commission (APSC, est. 1937 under GOI Act 1935 — constitutional body under Art. 315; members removed ONLY by President after SC inquiry!), Assam State Election Commission (Art. 243K/ZA), Assam State Information Commission (RTI), and Assam Lokayukta."
+                ]
+            },
+            {
+                "heading": "Prelims Traps & Key Distinctions",
+                "bullets": [
+                    "Trap 1 — APSC Removal Trap: APSC Chairman & Members are APPOINTED by the Governor of Assam, but can be REMOVED ONLY BY THE PRESIDENT OF INDIA (NOT the Governor!) after Supreme Court inquiry!",
+                    "Trap 2 — Assam's Post-2023 Delimitation Reservation: ECI's 2023 Delimitation Order retained total seats at 126 Assembly & 14 Lok Sabha, while increasing Assembly ST seats to 19 (SC to 9) and Lok Sabha ST seats to 2 (Diphu & Kokrajhar) + SC 1 (Silchar).",
+                    "Trap 3 — Gauhati HC Jurisdiction: Covers 4 states today—Assam, Nagaland, Mizoram, and Arunachal Pradesh (Meghalaya, Manipur, and Tripura got separate High Courts in March 2013!)."
+                ]
+            }
+        ]
+    },
+    {
+        "id": "S_ASM_LOCAL_AUTONOMOUS",
+        "subj": "Assam Static",
+        "pillar": "Assam Polity, History & Culture",
+        "cluster": "Assam Local Bodies & Statutory Councils",
+        "staticType": "acts",
+        "title": "Assam Local Governance: Panchayati Raj (APRA 1994), ULBs (GMC) & Non-Sixth Schedule Autonomous Councils",
+        "ncert": "Assam Panchayat Act, 1994 · Assam Municipal Act · APSC GS Paper V Governance Notes",
+        "keywords": ["assam panchayat", "gaon panchayat", "anchalik", "zilla parishad", "gmc", "guwahati municipal", "mising", "rabha hasong", "tiwa", "sonowal kachari", "deori", "moran", "matak", "kamatapur", "municipal"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "Assam's Dual Rural Governance Map: Unlike mainland states where Panchayati Raj covers the entire state uniformly, Assam has TWO parallel rural systems—Sixth Schedule Autonomous District Councils (BTR, Karbi Anglong, Dima Hasao) where 73rd Amendment does NOT apply, AND the 3-tier Assam Panchayati Raj system covering the remaining plains districts!",
+                    "Why Assam Also Created Statutory Autonomous Councils: Several major indigenous plains tribes & ethnic communities (Mising, Rabha, Tiwa, Sonowal Kachari, Deori, Thengal Kachari, Moran, Matak, Kamatapur) live interspersed outside Sixth Schedule hills—so the Assam Legislative Assembly passed state Acts creating Statutory Autonomous Councils for their socio-economic and cultural self-governance."
+                ]
+            },
+            {
+                "heading": "Panchayati Raj, Urban Bodies & Statutory Councils in Assam",
+                "bullets": [
+                    "Assam Panchayat Act, 1994 (conforming to 73rd Amendment): Establishes 3-tier system—(1) Gaon Panchayat (village level — President & members directly elected; 2018 Amendment introduced educational qualifications & two-child norm for Panchayat polls!), (2) Anchalik Panchayat (block level), (3) Zilla Parishad (district level). Assam provides 50% RESERVATION FOR WOMEN in Panchayats!",
+                    "Urban Local Bodies in Assam: Guwahati Municipal Corporation (GMC, est. 1974 under GMC Act 1971 — largest ULB in NE, 60 wards; plus newer Municipal Corporations like Dibrugarh & Silchar) and Municipal Boards/Town Committees governed under Assam Municipal Act, 1956 (with 50% women reservation).",
+                    "Statutory (Non-Sixth Schedule) Autonomous Councils (Created by Assam Assembly Acts — NOT Constitution!): Include Mising (MAC, HQ Gogamukh), Rabha Hasong (RHAC, Dudhnoi), Tiwa (TAC, Morigaon), Sonowal Kachari (SKAC, Dibrugarh), Deori (DAC), Thengal Kachari (TKAC), plus newer councils like Bodo Kachari Welfare (BKWAC), Moran, Matak, and Kamatapur Autonomous Councils.",
+                    "Administrative Reorganisation: Assam introduced 'Co-Districts' (Sub-Districts — Samajila) replacing colonial Sub-Divisions to bring DC-level revenue, welfare, and magistrate services closer to every Assembly constituency!"
+                ]
+            },
+            {
+                "heading": "Prelims Traps & Key Distinctions",
+                "bullets": [
+                    "Trap 1 — Sixth Schedule ADCs vs. Statutory Autonomous Councils: Sixth Schedule ADCs (BTC, KAAC, DHAC) derive powers from the CONSTITUTION (Art. 244(2)) and can make laws on land/forests/customs with Governor's assent and run Village Courts. Statutory Councils (MAC, RHAC, TAC, etc.) are created by STATE ACTS, receive state-devolved development funds, and do NOT enjoy constitutional legislative/judicial powers!",
+                    "Trap 2 — Assam State Finance Commission (Art. 243I/Y): Constituted every 5 years by the Governor of Assam to recommend state tax devolution to Panchayats & ULBs."
+                ]
+            }
+        ]
+    },
+    {
+        "id": "S_ASM_ART371B_NEC",
+        "subj": "Assam Static",
+        "pillar": "Assam Polity, History & Culture",
+        "cluster": "Special Provisions (Art. 371B / 244A) & NEC",
+        "staticType": "articles",
+        "title": "Special Constitutional Provisions for Assam & Northeast (Art. 371B, Art. 244A, NEC & DoNER)",
+        "ncert": "M. Laxmikanth — Ch. 16 & 22 (Special Provisions for Some States) · APSC GS Paper V",
+        "keywords": ["article 371b", "article 371", "article 244a", "autonomous state", "north eastern council", "nec", "doner", "special category", "asymmetric federalism", "northeast"],
+        "sections": [
+            {
+                "heading": "Concept & Everyday Intuition",
+                "bullets": [
+                    "Why Special Articles Exist for Northeast States (Asymmetric Federalism): Treating Assam, Nagaland, or Mizoram identically to Uttar Pradesh or Gujarat ignores distinct tribal histories, hilly terrain, international borders, and fragile ecology. Part XXI (Articles 371A–J) and Article 244A give tailored constitutional flexibility inside the Indian Union.",
+                    "NEC & DoNER in Daily Regional Development: Because Northeast states share interconnected rivers, highways, and power grids across narrow corridors, the North Eastern Council (Shillong) acts as the regional planning engine while Ministry of DoNER coordinates Central funding (10% Gross Budgetary Support mandate across 50+ non-exempt Union Ministries!)."
+                ]
+            },
+            {
+                "heading": "Key Constitutional Articles & Regional Institutions",
+                "bullets": [
+                    "Article 371B (Inserted by 22nd Amendment Act, 1969): Empowers the President of India to provide for the constitution and functions of a SPECIAL COMMITTEE of the Assam Legislative Assembly consisting of MLAs elected from the Tribal Areas of Assam (and other nominated MLAs) to safeguard tribal interests in state legislation.",
+                    "Article 244A (Inserted by 22nd Amendment Act, 1969): Empowers Parliament to form an 'AUTONOMOUS STATE' comprising certain tribal areas WITHIN Assam with its own Legislature and Council of Ministers (originally used to create Meghalaya as an autonomous state in 1970 before full statehood in 1972; Karbi Anglong & Dima Hasao groups still invoke Art. 244A!).",
+                    "Quick Northeast Art. 371 Comparison (APSC/UPSC Favourite!): Art. 371A = Nagaland (Naga customary law, land & resources); Art. 371B = Assam (Tribal Areas Assembly Committee); Art. 371C = Manipur (Hill Areas Committee); Art. 371F = Sikkim; Art. 371G = Mizoram (Mizo customary law & land); Art. 371H = Arunachal Pradesh (Governor's special law & order responsibility).",
+                    "North Eastern Council (NEC): STATUTORY advisory & regional planning body established under NEC Act, 1971 (HQ: Shillong). Originally 7 Sisters; Sikkim was added as the 8th member in 2002! Chaired by the Union Home Minister (ex-officio), with Minister of DoNER as Vice-Chairman and Governors + Chief Ministers of all 8 NE states as members.",
+                    "Ministry of DoNER (Development of North Eastern Region): Upgraded from Department (2001) to full Cabinet Ministry in 2004—only region-specific Union Ministry in India; manages PM-DevINE (Prime Minister's Development Initiative for North East Region) and NESIDS."
+                ]
+            },
+            {
+                "heading": "Prelims Traps & Key Distinctions",
+                "bullets": [
+                    "Trap 1 — NEC Is STATUTORY (NOT Constitutional!): Created by NEC Act, 1971; includes 8 states (7 Sisters + Sikkim), and its Chairman is the UNION HOME MINISTER (not the Prime Minister!).",
+                    "Trap 2 — 90:10 Funding Pattern: Even after the 14th Finance Commission discontinued formal 'Special Category State' (SCS) tag for general devolution, Assam and all 8 NE states + Himalayan states STILL receive Centrally Sponsored Schemes on a favourable 90% Centre : 10% State grant-sharing ratio (vs. 60:40 for general states)!"
+                ]
+            }
+        ]
+    },
     {
         "id": "S_ASM_ACCORD_BORDERS",
         "subj": "Assam Static",
