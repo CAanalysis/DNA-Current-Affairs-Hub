@@ -284,7 +284,7 @@
     if (staticBtn) {
       staticBtn.textContent = compact
         ? `Static (${staticCount.toLocaleString()})`
-        : `Static_DNA (${staticCount.toLocaleString()} Concepts)`;
+        : `Static_DNA (${staticCount.toLocaleString()} Chapters)`;
     }
   }
 
@@ -365,6 +365,12 @@
    * - deepSections: deeper background/provisions opened individually on click
    */
   function splitTopicSections(topic) {
+    if (curMode === "static" && topic.sections && topic.sections.length) {
+      return {
+        summarySections: [{ sec: topic.sections[0], idx: 0 }],
+        deepSections: topic.sections.slice(1).map((sec, i) => ({ sec, idx: i + 1 }))
+      };
+    }
     const newsRegex = /(what(?:'s|’s|\s+is)\s+(?:the\s+)?news|current\s+news|current\s+context|why\s+in\s+news)/i;
     const highlightRegex = /(key\s+highlights|highlights|infographic)/i;
 
@@ -599,8 +605,8 @@
             : prog.done > 0
               ? `✓ ${prog.done}/${prog.total}`
               : extraCount > 0
-                ? `News + ${extraCount}`
-                : "News";
+                ? `${isStatic ? "Theory" : "News"} + ${extraCount}`
+                : isStatic ? "Theory" : "News";
 
           html += `
             <button class="side-topic ${isAct ? "active" : ""} ${isExp ? "is-expanded" : ""}" data-tid="${escapeHtml(t.id)}">
@@ -807,6 +813,7 @@
       ? `<button class="mini-chip-btn" data-toggle-long="${escapeHtml(t.id)}" style="margin-top:0.25rem;">${showAllLong ? "Show fewer points ▴" : `Show all ${totalBullets} points ▾`}</button>`
       : "";
 
+    const isStatic = curMode === "static";
     const sumRevId = `${t.id}__summary`;
     const isSumRevised = revisedSections.has(sumRevId);
     const qLabel = getQuestionTypeLabel(t.question);
@@ -814,8 +821,8 @@
     const deepBranchesHtml = (deepSections.length || t.question) ? `
       <div class="branch-launcher">
         <div class="branch-launcher-head">
-          <span>Sub-topics (tap to expand)</span>
-          ${deepSections.length > 1 ? `<button class="mini-chip-btn" data-open-all-deep="${escapeHtml(t.id)}">Toggle All</button>` : ""}
+          <span>${isStatic ? "Chapter Sections (tap to study in detail)" : "Sub-topics (tap to expand)"}</span>
+          ${deepSections.length > 1 ? `<button class="mini-chip-btn" data-open-all-deep="${escapeHtml(t.id)}">${isStatic ? "Read All Sections" : "Toggle All"}</button>` : ""}
         </div>
         <div class="branch-btn-list">
           ${deepSections.map(({ sec, idx }) => {
@@ -834,7 +841,6 @@
       </div>
     ` : "";
 
-    const isStatic = curMode === "static";
     const ncertHtml = isStatic && t.ncert
       ? `<div class="static-ncert-bar"><strong>📖 Reference:</strong> ${escapeHtml(t.ncert)}</div>`
       : "";
@@ -873,7 +879,7 @@
 
     return `
       <div class="summary-kicker-row" data-close-summary="${escapeHtml(t.id)}" title="Click header to close this box">
-        <span class="summary-kicker">${isStatic ? "Static Core Foundation" : "What's in News &amp; Key Highlights"}</span>
+        <span class="summary-kicker">${isStatic ? "📖 Textbook Theory &amp; Intuition" : "What's in News &amp; Key Highlights"}</span>
         <span class="summary-head-right">
           <button class="mini-chip-btn ${isSumRevised ? "checked" : ""}" data-action="revise" data-sec="${escapeHtml(sumRevId)}">${isSumRevised ? "✓ Revised" : "Mark ✓"}</button>
           <span class="mini-chip-btn">✕</span>
@@ -882,12 +888,12 @@
       ${ncertHtml}
       ${blocksHtml}
       ${moreToggleHtml}
+      ${deepBranchesHtml}
       <div class="summary-gemini-bar">
         <a class="gemini-btn" href="${escapeHtml(buildGeminiSearchUrl(t))}" target="_blank" rel="noopener">✨ Search in Gemini</a>
         <button class="gemini-btn gemini-btn-ghost" data-gemini-app="${escapeHtml(t.id)}">Copy &amp; Open Gemini ↗</button>
       </div>
       ${crossLinksHtml}
-      ${deepBranchesHtml}
     `;
   }
 
@@ -1000,7 +1006,7 @@
               ${t.syllabus ? `<span class="badge b-src">${escapeHtml(t.syllabus)}</span>` : ""}
               ${prog.done > 0 ? `<span class="badge b-rev">✓ ${prog.done}/${prog.total}</span>` : ""}
             </span>
-            <span class="subflow-pill-hint">${isOpen ? "Close ▴" : extraCount > 0 ? `News + ${extraCount} ▾` : "Read ▾"}</span>
+            <span class="subflow-pill-hint">${isOpen ? "Close ▴" : extraCount > 0 ? `${curMode === "static" ? "Theory" : "News"} + ${extraCount} ▾` : "Read ▾"}</span>
           </div>
           <div class="tree-topic-title">${escapeHtml(t.title)}</div>
           ${t.source || treeGroupMode === "day" ? `
