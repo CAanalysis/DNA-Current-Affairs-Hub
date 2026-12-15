@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
 """
-Build Static_DNA textbook dataset (`static_data.js`) from curated UPSC/APSC
-standard-book chapters + live bidirectional linkage to all Current Affairs
-topics in `data.js`.
-
-Every time `sync_spm_dna.py` ingests new National or Assam DNA PDFs, this
-script re-links the textbook chapters to the newest CA topics, updates their
-`In News N×` frequency counts, and refreshes `CA_TO_STATIC` without polluting
-the static textbook prose with raw news fragments.
+Build separate National Static (`Static_National`) and Assam Static (`Static_Assam`)
+textbook datasets inside `static_data.js`, cross-linked bidirectionally to all
+National & Assam Current Affairs topics in `data.js`, with automatic gap detection
+and chapter auto-expansion.
 """
 
 from __future__ import annotations
@@ -35,17 +31,26 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from static_chapters_part1 import CHAPTERS_PART_1
 from static_chapters_part2 import CHAPTERS_PART_2
+from static_chapters_assam import ASSAM_STATIC_CHAPTERS
 
-ALL_CHAPTERS: list[dict[str, Any]] = CHAPTERS_PART_1 + CHAPTERS_PART_2
+NATIONAL_STATIC_CHAPTERS: list[dict[str, Any]] = CHAPTERS_PART_1 + CHAPTERS_PART_2
 
-STATIC_SUBJECT_DEFS = [
+STATIC_NATIONAL_DEFS = [
     {"key": "Static Polity", "label": "Polity & Constitution"},
     {"key": "Static Economy", "label": "Economy"},
     {"key": "Static Geography", "label": "Geography & Environment"},
     {"key": "Static IR", "label": "IR & Global Bodies"},
     {"key": "Static SciTech", "label": "Science & Tech"},
     {"key": "Static History", "label": "History & Culture"},
-    {"key": "Assam Static", "label": "Assam Static (GS V)"},
+]
+
+STATIC_ASSAM_DEFS = [
+    {"key": "Assam Static Polity", "label": "Assam Polity"},
+    {"key": "Assam Static Geography", "label": "Assam Geography"},
+    {"key": "Assam Static History", "label": "Assam History"},
+    {"key": "Assam Static Literature", "label": "Literature & Books"},
+    {"key": "Assam Static Culture", "label": "Art & Culture"},
+    {"key": "Assam Static Economy", "label": "Assam Economy"},
 ]
 
 STATIC_TYPE_LABELS = {
@@ -58,112 +63,115 @@ STATIC_TYPE_LABELS = {
 
 STATIC_EXPLANATIONS = {
     "subjects": {
+        # National Static
         "Static Polity": {
-            "summary": "Laxmikanth & NCERT textbook theory for the Constitutional Articles, Amendments, Judiciary, Federalism & Governance concepts most frequently triggered in news.",
+            "summary": "M. Laxmikanth, D.D. Basu & NCERT textbook theory: Preamble, FRs, DPSP, Union Executive, Parliament, Federalism, Judiciary, Emergency & Local Bodies.",
             "points": [
-                "Each chapter explains core theory with everyday-life analogies, exact Articles/Amendments, Prelims traps, and Mains frameworks.",
-                "Automatically cross-linked to every 2026 National & Assam Current Affairs topic that triggered the concept."
+                "Covers the complete constitutional spine with everyday analogies, exact Articles/Amendments, Prelims traps, and Mains frameworks.",
+                "Cross-linked to matching 2026 National & Assam Current Affairs topics."
             ]
         },
         "Static Economy": {
-            "summary": "NCERT Macroeconomics & Ramesh Singh / Vivek Singh textbook foundations covering Monetary Policy, Inflation, Budget/GST, Banking, BoP, MSP & Growth.",
+            "summary": "NCERT Macroeconomics & Ramesh Singh / Vivek Singh foundations: RBI Monetary Policy, Inflation, Budget/GST, Banking/UPI, BoP, MSP & Growth.",
             "points": [
-                "Focuses on conceptual mechanisms (how repo rates affect EMIs, CPI vs WPI, A2+FL vs C2 MSP, BoP vs Forex) rather than transient numbers.",
-                "Includes high-yield Prelims distinctions and live links to current economic news."
+                "Focuses on evergreen mechanisms (how repo rates affect EMIs, CPI vs WPI, A2+FL vs C2 MSP, BoP vs Forex) with high-yield Prelims distinctions."
             ]
         },
         "Static Geography": {
-            "summary": "NCERT Physical Geography, GC Leong & Shankar IAS Environment theory: Monsoon, ENSO, Cyclones, Himalayas/GLOFs, WPA 1972, Ramsar Wetlands & Climate Treaties.",
+            "summary": "NCERT Physical Geography, GC Leong & Shankar IAS Environment: Monsoon, ENSO, Cyclones, Himalayas/GLOFs, WPA 1972, Ramsar & Climate Treaties.",
             "points": [
-                "Explains physical mechanisms and ecological laws clearly with side-by-side comparisons (National Park vs Sanctuary vs Biosphere Reserve).",
-                "Cross-linked to recurring 2026 climate, disaster, and wildlife news."
+                "Clear physical processes and ecological laws with side-by-side comparisons (National Park vs Sanctuary vs Biosphere Reserve)."
             ]
         },
         "Static IR": {
-            "summary": "Standard International Relations textbook modules: UN/Bretton Woods, G20/BRICS, QUAD/ASEAN/UNCLOS, Neighbourhood Water Treaties & Trade Pacts (FTA/CEPA).",
+            "summary": "Standard International Relations textbook modules: UN/Bretton Woods, G20/BRICS, QUAD/ASEAN/UNCLOS, Neighbourhood Water Treaties & FTA/CEPA.",
             "points": [
-                "Clarifies memberships, headquarters, legal nature, and India's strategic posture for Prelims & GS Paper II.",
-                "Directly connected to current summits, maritime incidents, and bilateral negotiations."
+                "Clarifies memberships, legal status, maritime zones, and India's strategic posture for Prelims & GS Paper II."
             ]
         },
         "Static SciTech": {
-            "summary": "NCERT Science & standard Prelims/Mains Sci-Tech theory: Orbits & ISRO, AI/DPI/DPDP, Quantum & Semiconductors, CRISPR/Biotech, Vaccines/AMR & Defence Missiles.",
+            "summary": "NCERT Science & Prelims/Mains Sci-Tech theory: Orbits & ISRO, AI/DPI/DPDP, Quantum & Semiconductors, CRISPR/Biotech, Vaccines/AMR & Defence.",
             "points": [
-                "Breaks down complex technology using intuitive real-world analogies alongside exact technical distinctions tested by UPSC/APSC.",
-                "Linked to live 2026 tech launches, cyber outages, and defence milestones."
+                "Breaks down complex technology using intuitive real-world analogies alongside exact exam distinctions."
             ]
         },
         "Static History": {
-            "summary": "Spectrum, Nitin Singhania & NCERT Heritage theory: Constitutional Evolution (1773–1947), Social Reformers, UNESCO Sites, Temple Styles, Classical Languages & GI Act.",
+            "summary": "Spectrum, Nitin Singhania & NCERT Heritage: Constitutional Evolution (1773–1947), Social Reformers, UNESCO Sites, Temples, Classical Languages & GI Act.",
             "points": [
-                "Distills timeless historical and cultural fundamentals frequently sparked by anniversaries, UNESCO listings, and GI announcements."
+                "Timeless historical and cultural foundations linked to current heritage anniversaries and UNESCO/GI news."
             ]
         },
-        "Assam Static": {
-            "summary": "APSC GS Paper V textbook reference (Assampedia & Assam SEBA Class 9–10): Assam Accord, Sixth Schedule, Brahmaputra Floods, Parks, Ahom & Neo-Vaishnavism, Economy & Welfare.",
+        # Assam Static (Dedicated 6 subjects!)
+        "Assam Static Polity": {
+            "summary": "Assam State Legislature (126 seats), Executive & Gauhati High Court, Assam Accord (Sec. 6A), Sixth Schedule ADCs, APRA Panchayats/Statutory Councils & Art. 371B/244A/NEC.",
             "points": [
-                "Comprehensive evergreen Assam static chapters mapped directly to Assam_DNA weekly updates."
+                "Complete APSC GS Paper II & V Polity spine distinguishing Constitutional Sixth Schedule ADCs from State-Act Statutory Councils."
+            ]
+        },
+        "Assam Static Geography": {
+            "summary": "Assam Physiography (Brahmaputra/Barak Valleys, Karbi Plateau, Barail Range), Soils/Minerals, Flood & Erosion dynamics, National Parks (Kaziranga to Sikhna Jwhwlao) & Deepor Beel.",
+            "points": [
+                "Grounded in Assam SEBA Class 9–10 Geography, Elective Geography, and Forest Dept/Shankar IAS conservation facts."
+            ]
+        },
+        "Assam Static History": {
+            "summary": "Ancient Kamarupa (Varman, Salastambha, Pala), Medieval Ahom Kingdom (1228–1826, Paik, Saraighat, Charaideo Moidams) & Modern Assam (Yandabo, Phulaguri, Patharughat, Freedom Movement).",
+            "points": [
+                "Chronological APSC GS-V historical narrative based on S.L. Baruah, Edward Gait, Assam SEBA History & Assampedia."
+            ]
+        },
+        "Assam Static Literature": {
+            "summary": "Assamese & Bodo Literature Canon: Charyapada, Madhava Kandali, Sankardeva–Madhavdeva, Bhattadeva, Buranjis, Orunodoi, Jonaki Trinity, Landmark Books, Jnanpith/Sahitya Akademi Laureates & Classical Language (2024).",
+            "points": [
+                "Dedicated reference for high-frequency APSC questions on Assamese books, authors, firsts, and Sahitya Sabhas."
+            ]
+        },
+        "Assam Static Culture": {
+            "summary": "Neo-Vaishnavite Heritage (Satra, Namghar, Bhaona, Sattriya), Assam Cinema & Mobile Theatre, Bihu & Tribal Festivals (Bagurumba, Ali-Aye-Ligang, Jhumoir, Jonbeel Mela) & 30+ GI Crafts.",
+            "points": [
+                "Evergreen cultural guide covering performing arts, tribal traditions, and GI-tagged Assamese crafts."
+            ]
+        },
+        "Assam Static Economy": {
+            "summary": "Assam Tea, 4 Oil Refineries & Bamboo 2G Bio-Ethanol, Jagiroad Semiconductor Hub, Land Governance (Mission Basundhara / e-Khazna), Act East Bridges/Waterways & Flagship Welfare Schemes.",
+            "points": [
+                "Based on Economic Survey of Assam, Assam Land & Revenue Regulation 1886, and APSC GS Paper V."
             ]
         },
     },
     "pillars": {
-        "Constitutional Framework & Rights": {
-            "summary": "Articles, Amendments, Fundamental Rights, Delimitation, Federalism & Parliamentary rules (Laxmikanth Core).",
-            "points": ["Foundational constitutional provisions repeatedly tested in Prelims & GS II."]
-        },
-        "Laws, Judiciary & Governance": {
-            "summary": "Supreme Court doctrines, Constitutional Bodies, 73rd/74th Local Bodies & Social Justice Acts.",
-            "points": ["Institutional safeguards, writs, statutory bodies, and governance reforms."]
-        },
-        "Monetary, Banking & Fiscal Core": {
-            "summary": "RBI tools, Inflation mechanics, Budget/GST architecture, Banking/UPI & Balance of Payments.",
-            "points": ["Core macroeconomic theory and everyday financial intuition."]
-        },
-        "Real Economy, Agri & Infrastructure": {
-            "summary": "Agriculture/MSP, Food Security, GDP/Middle-Income Trap, PM Gati Shakti, PLI & Energy Transition.",
-            "points": ["Sectoral foundations linking macro policy to farms and factories."]
-        },
-        "Physical Geography & Disasters": {
-            "summary": "Monsoon & ENSO, Cyclones & AQI, Himalayan Physiography, GLOFs & NDMA Disaster Framework.",
-            "points": ["NCERT physical processes behind India's recurring weather and geological events."]
-        },
-        "Biodiversity, Parks & Climate Treaties": {
-            "summary": "WPA 1972, Protected Areas, IUCN, Ramsar Wetlands, Mangroves, UNFCCC/Paris & Biochar.",
-            "points": ["High-yield Shankar IAS environment laws, conventions, and ecological science."]
-        },
-        "Global Groupings & Multilateral Bodies": {
-            "summary": "UN/ICJ/IMF/WTO, G20/BRICS, Indo-Pacific, QUAD, ASEAN, SCO & UNCLOS Maritime Law.",
-            "points": ["Core global institutional architecture and maritime security rules."]
-        },
-        "Neighbourhood, Treaties & Geopolitics": {
-            "summary": "SAARC vs BIMSTEC, Indus/Ganga/Teesta Water Treaties, Connectivity Corridors & FTA/CEPA ladder.",
-            "points": ["Evergreen regional diplomacy and international trade principles."]
-        },
-        "Space, Frontier Tech & Digital Core": {
-            "summary": "Orbits & ISRO Launchers, AI/Cloud/DPI/DPDP, Quantum Computing, PQC/QKD & Semiconductors.",
-            "points": ["Core physics and digital infrastructure principles shaping modern daily life."]
-        },
-        "Biotech, Health & Defence Tech": {
-            "summary": "CRISPR/GMOs/CAR-T, Immunology, Vaccines & AMR, Ballistic vs Cruise Missiles & Stealth (AMCA).",
-            "points": ["Applied biology, public health science, and indigenous defence fundamentals."]
-        },
-        "Modern History & Heritage": {
-            "summary": "1773–1947 Constitutional Acts, Reformers/Satyagraha, UNESCO Sites, Classical Languages & GI Act.",
-            "points": ["Timeless Spectrum & Nitin Singhania static concepts linked to current heritage news."]
-        },
-        "Assam Polity, History & Culture": {
-            "summary": "Assam Accord & Clause 6, Sixth Schedule ADCs, Ahom Kingdom, Charaideo Moidams & Neo-Vaishnavism.",
-            "points": ["Core APSC GS Paper V historical, cultural, and constitutional pillars."]
-        },
-        "Assam Geography, Ecology & Economy": {
-            "summary": "Brahmaputra/Barak Floods & Erosion, National Parks & Deepor Beel, Tea/Oil/Jagiroad & Basundhara.",
-            "points": ["Essential Assam spatial, biodiversity, land-governance, and economic foundations."]
-        },
+        "Constitutional Framework & Rights": {"summary": "Preamble, FRs, DPSP, Citizenship, Union Executive, Parliament, Federalism, Emergency & Art. 368.", "points": ["Core Laxmikanth constitutional architecture."]},
+        "Laws, Judiciary & Governance": {"summary": "Supreme Court doctrines, Constitutional & Statutory Bodies, Parliamentary Committees, 73rd/74th Local Bodies & Social Justice.", "points": ["Institutional checks and citizen-centric governance."]},
+        "Monetary, Banking & Fiscal Core": {"summary": "RBI tools, Inflation, Budget/GST, Banking/UPI & Balance of Payments.", "points": ["Core macroeconomic theory and everyday financial intuition."]},
+        "Real Economy, Agri & Infrastructure": {"summary": "Agriculture/MSP, Food Security, GDP/Middle-Income Trap, PM Gati Shakti, PLI & Energy Transition.", "points": ["Sectoral foundations linking macro policy to farms and factories."]},
+        "Physical Geography & Disasters": {"summary": "Monsoon & ENSO, Cyclones & AQI, Himalayan Physiography, GLOFs & NDMA Disaster Framework.", "points": ["NCERT physical processes behind India's recurring weather & geological events."]},
+        "Biodiversity, Parks & Climate Treaties": {"summary": "WPA 1972, Protected Areas, IUCN, Ramsar Wetlands, Mangroves, UNFCCC/Paris & Biochar.", "points": ["High-yield Shankar IAS environment laws and conventions."]},
+        "Global Groupings & Multilateral Bodies": {"summary": "UN/ICJ/IMF/WTO, G20/BRICS, Indo-Pacific, QUAD, ASEAN, SCO & UNCLOS Maritime Law.", "points": ["Core global institutional architecture and maritime rules."]},
+        "Neighbourhood, Treaties & Geopolitics": {"summary": "SAARC vs BIMSTEC, Indus/Ganga/Teesta Water Treaties, Connectivity Corridors & FTA/CEPA ladder.", "points": ["Regional diplomacy and international trade principles."]},
+        "Space, Frontier Tech & Digital Core": {"summary": "Orbits & ISRO Launchers, AI/Cloud/DPI/DPDP, Quantum Computing, PQC/QKD & Semiconductors.", "points": ["Core physics and digital infrastructure principles."]},
+        "Biotech, Health & Defence Tech": {"summary": "CRISPR/GMOs/CAR-T, Immunology, Vaccines & AMR, Ballistic vs Cruise Missiles & Stealth (AMCA).", "points": ["Applied biology, public health science, and indigenous defence."]},
+        "Modern History & Heritage": {"summary": "1773–1947 Constitutional Acts, Reformers/Satyagraha, UNESCO Sites, Classical Languages & GI Act.", "points": ["Spectrum & Nitin Singhania static concepts."]},
+        # Assam Static Pillars
+        "State Constitutional Machinery": {"summary": "Assam Assembly (126 seats), Executive/Cabinet, Advocate General, APSC & Gauhati High Court (4 states).", "points": ["Core constitutional machinery of Assam."]},
+        "Identity, Citizenship & Federalism": {"summary": "Assam Accord (1985), Clause 6, Sec. 6A, Borders, Art. 371B, Art. 244A, NEC & DoNER.", "points": ["Asymmetric federalism & historical citizenship framework of Assam."]},
+        "Autonomous & Local Governance": {"summary": "Sixth Schedule ADCs (BTR/KAAC/DHAC) vs Assam Panchayati Raj (APRA 1994), GMC & Statutory Councils.", "points": ["Assam's unique dual rural and autonomous governance system."]},
+        "Physical Geography & Resources": {"summary": "Brahmaputra/Barak Valleys, Karbi Plateau, Barail Range, Bordoisila climate, soils, forests & minerals.", "points": ["Spatial and natural resource geography of Assam."]},
+        "Drainage & Disasters": {"summary": "Brahmaputra & Barak tributaries, braided river dynamics, 1950 earthquake impact, floods & erosion.", "points": ["Understanding Assam's annual hydrological cycle."]},
+        "Biodiversity & Conservation": {"summary": "Assam's National Parks (Kaziranga to Sikhna Jwhwlao), Biosphere Reserves, Pobitora & Deepor Beel.", "points": ["High-yield APSC wildlife & Ramsar ecology."]},
+        "Ancient & Early Medieval Assam": {"summary": "Pragjyotisha, Kamarupa dynasties (Varman, Salastambha, Pala), inscriptions & Koch/Chutia/Kachari kingdoms.", "points": ["Pre-Ahom historical foundations of Assam."]},
+        "Medieval Assam (1228–1826)": {"summary": "600-year Ahom Kingdom, Sukaphaa, Paik system, Saraighat (Lachit), Charaideo Moidams & Moamoria rebellion.", "points": ["Heart of medieval Assam history for APSC."]},
+        "Modern Assam & Freedom Movement": {"summary": "Treaty of Yandabo (1826), Maniram Dewan, Phulaguri/Patharughat, Kanaklata, Kushal Konwar & Gopinath Bordoloi.", "points": ["Colonial Assam and its decisive role in India's freedom struggle."]},
+        "Classical & Medieval Literature": {"summary": "Charyapada, Madhava Kandali, Sankardeva–Madhavdeva, Bhattadeva prose & Ahom Buranjis.", "points": ["1,500-year foundation behind Assamese Classical Language status."]},
+        "Modern Assamese Literature & Books": {"summary": "Orunodoi, Jonaki Trinity (Bezbaroa), Hem Kosha, first novels/plays & Ramdhenu modernism.", "points": ["Landmark books and literary eras frequently asked in APSC."]},
+        "Literary Laureates & Institutions": {"summary": "3 Jnanpith awardees, Sahitya Akademi masters, Homen Borgohain, Asam & Bodo Sahitya Sabhas.", "points": ["Modern literary icons and cultural institutions."]},
+        "Vaishnavite Heritage & Performing Arts": {"summary": "Satras, Namghars, Bhaona, Sattriya Classical Dance, Assamese Cinema & Mobile Theatre.", "points": ["Assam's spiritual and performing arts traditions."]},
+        "Folk, Tribal & Craft Heritage": {"summary": "Bihu agricultural cycle, Bodo/Mising/Karbi/Tiwa/Tea-Tribe festivals & 30+ GI-tagged crafts.", "points": ["Living pluralistic heritage of Assam."]},
+        "Resources, Industry & Agriculture": {"summary": "Assam Tea, 4 Oil Refineries, Bamboo 2G Bio-Ethanol & Tata Jagiroad Semiconductor plant.", "points": ["Assam's industrial evolution from commodities to high-tech."]},
+        "Land Governance, Connectivity & Welfare": {"summary": "Mission Basundhara, e-Khazna, Act East bridges/NW-2 & Orunodoi/Nijut Moina/Gunotsav.", "points": ["Digital land administration and human-capital welfare in Assam."]},
     },
     "clusters": {}
 }
 
-# Restrict subject-level matching so irrelevant stray keyword hits don't cross-pollute
 COMPATIBLE_CA_SUBJECTS: dict[str, set[str]] = {
     "Static Polity": {"Polity", "Misc", "Assam Polity"},
     "Static Economy": {"Economy", "Assam Economy", "Misc"},
@@ -171,8 +179,15 @@ COMPATIBLE_CA_SUBJECTS: dict[str, set[str]] = {
     "Static IR": {"IR", "Economy", "Misc"},
     "Static SciTech": {"SciTech", "Assam SciTech", "Misc", "Economy"},
     "Static History": {"History", "Assam History", "Misc", "Polity"},
-    "Assam Static": {"Assam Polity", "Assam Geography", "Assam Economy", "Assam History", "Assam SciTech", "Assam Misc", "Polity", "Geography", "History"},
+    "Assam Static Polity": {"Assam Polity", "Assam Misc", "Polity"},
+    "Assam Static Geography": {"Assam Geography", "Assam Misc", "Geography"},
+    "Assam Static History": {"Assam History", "Assam Misc", "History"},
+    "Assam Static Literature": {"Assam History", "Assam Misc", "History", "Misc"},
+    "Assam Static Culture": {"Assam History", "Assam Misc", "History"},
+    "Assam Static Economy": {"Assam Economy", "Assam SciTech", "Assam Polity", "Assam Misc", "Economy"},
 }
+
+ASSAM_STATIC_SUBJ_SET = {d["key"] for d in STATIC_ASSAM_DEFS}
 
 
 def load_data_js() -> dict[str, Any]:
@@ -252,12 +267,12 @@ CA_TO_STATIC_DEFAULTS = {
     "SciTech": ("Static SciTech", "Space, Frontier Tech & Digital Core", "Emerging Science & Technology", "NCERT Science · Standard Sci-Tech Notes"),
     "History": ("Static History", "Modern History & Heritage", "Historical & Cultural Concepts", "Spectrum · Nitin Singhania · NCERT History"),
     "Misc": ("Static Polity", "Laws, Judiciary & Governance", "Emerging Governance & Security", "UPSC GS Static Compendium"),
-    "Assam Polity": ("Assam Static", "Assam Polity, History & Culture", "Assam Governance & Polity", "Assampedia · Assam SEBA · APSC GS-V"),
-    "Assam History": ("Assam Static", "Assam Polity, History & Culture", "Assam History & Culture", "Assam SEBA History · Assampedia"),
-    "Assam Geography": ("Assam Static", "Assam Geography, Ecology & Economy", "Assam Geography & Ecology", "Assam SEBA Geography · APSC GS-V"),
-    "Assam Economy": ("Assam Static", "Assam Geography, Ecology & Economy", "Assam Economy & Development", "Economic Survey of Assam · APSC GS-V"),
+    "Assam Polity": ("Assam Static Polity", "State Constitutional Machinery", "Assam Governance & Polity", "Assampedia · Assam SEBA · APSC GS-V"),
+    "Assam History": ("Assam Static History", "Modern Assam & Freedom Movement", "Assam Historical & Literary Themes", "Assam SEBA History · Assampedia"),
+    "Assam Geography": ("Assam Static Geography", "Physical Geography & Resources", "Assam Geography & Ecology", "Assam SEBA Geography · APSC GS-V"),
+    "Assam Economy": ("Assam Static Economy", "Resources, Industry & Agriculture", "Assam Economy & Development", "Economic Survey of Assam · APSC GS-V"),
     "Assam SciTech": ("Static SciTech", "Space, Frontier Tech & Digital Core", "Assam & National Frontier Tech", "NCERT Science · Assam Tech Institutions"),
-    "Assam Misc": ("Assam Static", "Assam Polity, History & Culture", "Assam Civic & Social Indicators", "APSC GS Paper V Reference"),
+    "Assam Misc": ("Assam Static Culture", "Folk, Tribal & Craft Heritage", "Assam Civic & Cultural Updates", "APSC GS Paper V Reference"),
 }
 
 
@@ -300,7 +315,6 @@ def author_chapter_with_gemini(
     cluster: str,
     default_ref: str,
 ) -> dict[str, Any] | None:
-    """Use Gemini API (if GEMINI_API_KEY is set) to write a textbook-grade chapter."""
     context_lines = []
     for t in ca_topics[:4]:
         sec_preview = "; ".join(
@@ -317,7 +331,7 @@ def author_chapter_with_gemini(
         f"Write pure EVERGREEN STATIC THEORY (NOT a summary of the news event). "
         f"Return STRICT JSON only (no markdown fences) matching this exact schema:\n"
         f'{{\n'
-        f'  "title": "Crisp textbook chapter title (e.g. Concept Name & Constitutional/Legal Basis)",\n'
+        f'  "title": "Crisp textbook chapter title",\n'
         f'  "staticType": "articles | acts | institutions | places | concepts",\n'
         f'  "ncert": "Standard book + NCERT/SEBA chapter reference",\n'
         f'  "keywords": ["6 to 10 lowercase matching keywords/phrases"],\n'
@@ -337,10 +351,8 @@ def author_chapter_with_gemini(
     try:
         resp = requests.post(url, json=payload, timeout=45)
         if resp.status_code != 200:
-            print(f"  ! Gemini API returned HTTP {resp.status_code} for '{candidate_title}'")
             return None
-        body = resp.json()
-        txt = body["candidates"][0]["content"]["parts"][0]["text"].strip()
+        txt = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
         txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt)
         parsed = json.loads(txt)
         if not parsed.get("title") or not parsed.get("sections"):
@@ -364,8 +376,7 @@ def author_chapter_with_gemini(
             "generatedBy": "gemini",
             "createdUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         }
-    except Exception as exc:
-        print(f"  ! Gemini authoring failed for '{candidate_title}': {exc}")
+    except Exception:
         return None
 
 
@@ -378,7 +389,6 @@ def synthesize_chapter_locally(
     default_ref: str,
     shared_kw: str,
 ) -> dict[str, Any] | None:
-    """Zero-API fallback: distills clean static theory sections from recurring CA topics."""
     merged_sections: list[dict[str, Any]] = []
     seen_bullets: set[str] = set()
     for t in ca_topics:
@@ -396,11 +406,9 @@ def synthesize_chapter_locally(
         if len(merged_sections) >= 4:
             break
 
-    total_bullets = sum(len(s["bullets"]) for s in merged_sections)
-    if total_bullets < 4:
+    if sum(len(s["bullets"]) for s in merged_sections) < 4:
         return None
 
-    # Build crisp matching keywords from the shared keyword + significant title words
     kws = {shared_kw.lower()}
     for t in ca_topics[:3]:
         for tok in extract_topic_tokens(t.get("title", "")):
@@ -432,36 +440,29 @@ def detect_and_expand_static_gaps(
     min_recurrence: int = 3,
     dry_run: bool = False,
 ) -> list[dict[str, Any]]:
-    """
-    Finds recurring static concepts across uncovered CA topics (>= min_recurrence
-    distinct dates/weeks sharing a substantive static keyword + static theory sections)
-    and creates new Static_DNA chapters automatically (using Gemini if GEMINI_API_KEY
-    is set, otherwise clean local synthesis).
-    """
     existing_ids = {c["id"] for c in existing_chapters}
     existing_kws = {kw.lower() for c in existing_chapters for kw in c.get("keywords", [])}
 
-    # Group uncovered CA topics by (static_subject, significant_keyword)
     buckets: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for _, t in all_ca:
         if t["id"] in covered_ca_ids:
             continue
-        static_secs = extract_clean_static_sections(t)
-        if not static_secs:
+        if not extract_clean_static_sections(t):
             continue
         s_subj = CA_TO_STATIC_DEFAULTS.get(t.get("subj", ""), ("Static Polity",))[0]
+        # Route Assam literature keywords cleanly to Assam Static Literature
+        if s_subj == "Assam Static History" and any(w in t.get("title", "").lower() for w in ("book", "sahitya", "poet", "novel", "author", "literature", "magazine")):
+            s_subj = "Assam Static Literature"
         for tok in set(extract_topic_tokens(t.get("title", ""))):
             if len(tok) < 5 or tok in existing_kws:
                 continue
             buckets.setdefault((s_subj, tok), []).append(t)
 
-    # Rank candidate static gaps by number of distinct dates/weeks + static richness
     ranked_gaps: list[tuple[int, str, str, list[dict[str, Any]]]] = []
     for (s_subj, tok), tlist in buckets.items():
         distinct_dates = {t.get("isoDate") or t.get("date") for t in tlist}
         if len(distinct_dates) < min_recurrence:
             continue
-        # Ensure at least 2 of the topics actually have explicit static theory headings
         theory_hits = sum(
             1 for t in tlist
             if any(STATIC_THEORY_HEADING_RE.search(s.get("heading", "")) for s in t.get("sections", []))
@@ -488,7 +489,8 @@ def detect_and_expand_static_gaps(
             rep.get("subj", ""),
             (s_subj, "Laws, Judiciary & Governance", "Emerging Static Concepts", "NCERT / Standard Reference"),
         )
-        # Clean canonical candidate title from keyword + representative topic
+        if s_subj == "Assam Static Literature":
+            pillar, cluster = "Literary Laureates & Institutions", "Emerging Assam Literature"
         candidate_title = f"{tok.capitalize()}: Static Concepts & Policy Framework ({rep['title'][:42].rstrip(' -–:')})"
         if dry_run:
             print(f"  [GAP DETECTED] ({freq}× in {s_subj}) keyword='{tok}' -> e.g. '{rep['title']}'")
@@ -520,14 +522,17 @@ def build_static_dataset(auto_expand: bool = True, max_new: int = 3, dry_run: bo
     ]
 
     auto_chapters = load_auto_chapters()
-    combined_chapters = ALL_CHAPTERS + auto_chapters
+    combined_chapters = NATIONAL_STATIC_CHAPTERS + ASSAM_STATIC_CHAPTERS + auto_chapters
 
-    def link_all(chapters: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, str]]], set[str]]:
+    def link_all(chapters: list[dict[str, Any]]):
         ca_to_static: dict[str, list[tuple[int, dict[str, str]]]] = {}
-        static_cards: list[dict[str, Any]] = []
+        nat_cards: list[dict[str, Any]] = []
+        assam_cards: list[dict[str, Any]] = []
         covered_ids: set[str] = set()
 
         for ch in chapters:
+            is_assam_ch = ch["subj"] in ASSAM_STATIC_SUBJ_SET
+            target_mode = "static_assam" if is_assam_ch else "static_national"
             allowed_subjs = COMPATIBLE_CA_SUBJECTS.get(ch["subj"], set())
             kws = ch.get("keywords", [])
             scored_links: list[tuple[int, dict[str, str]]] = []
@@ -538,8 +543,8 @@ def build_static_dataset(auto_expand: bool = True, max_new: int = 3, dry_run: bo
                 title_l = (t.get("title") or "").lower()
                 sec_heads = " ".join(s.get("heading", "") for s in t.get("sections", [])).lower()
                 sec_body = " ".join(b for s in t.get("sections", []) for b in s.get("bullets", [])[:2]).lower()
-                if ch["subj"] == "Assam Static" and mode == "national":
-                    if not any(w in (title_l + " " + sec_heads) for w in ("assam", "brahmaputra", "kaziranga", "ahom", "moidam", "bodo", "sixth schedule", "jagiroad", "northeast")):
+                if is_assam_ch and mode == "national":
+                    if not any(w in (title_l + " " + sec_heads) for w in ("assam", "brahmaputra", "kaziranga", "ahom", "moidam", "bodo", "sixth schedule", "jagiroad", "northeast", "sattriya", "gamosa", "assamese")):
                         continue
 
                 score = 0
@@ -564,7 +569,7 @@ def build_static_dataset(auto_expand: bool = True, max_new: int = 3, dry_run: bo
                     scored_links.append((score, link_obj))
                     ca_to_static.setdefault(t["id"], []).append((
                         score,
-                        {"id": ch["id"], "subj": ch["subj"], "title": ch["title"]},
+                        {"id": ch["id"], "mode": target_mode, "subj": ch["subj"], "title": ch["title"]},
                     ))
 
             scored_links.sort(key=lambda x: -x[0])
@@ -575,7 +580,7 @@ def build_static_dataset(auto_expand: bool = True, max_new: int = 3, dry_run: bo
                     seen_ids.add(lk["id"])
                     unique_links.append(lk)
 
-            static_cards.append({
+            card = {
                 "id": ch["id"],
                 "subj": ch["subj"],
                 "pillar": ch["pillar"],
@@ -587,7 +592,11 @@ def build_static_dataset(auto_expand: bool = True, max_new: int = 3, dry_run: bo
                 "newsCount": len(unique_links),
                 "caLinks": unique_links[:16],
                 "sections": ch["sections"],
-            })
+            }
+            if is_assam_ch:
+                assam_cards.append(card)
+            else:
+                nat_cards.append(card)
 
         clean_ca_to_static: dict[str, list[dict[str, str]]] = {}
         for cid, pairs in ca_to_static.items():
@@ -603,9 +612,9 @@ def build_static_dataset(auto_expand: bool = True, max_new: int = 3, dry_run: bo
             if top_links:
                 clean_ca_to_static[cid] = top_links
 
-        return static_cards, clean_ca_to_static, covered_ids
+        return nat_cards, assam_cards, clean_ca_to_static, covered_ids
 
-    static_cards, clean_ca_to_static, covered_ids = link_all(combined_chapters)
+    nat_cards, assam_cards, clean_ca_to_static, covered_ids = link_all(combined_chapters)
 
     new_auto: list[dict[str, Any]] = []
     if auto_expand:
@@ -616,22 +625,25 @@ def build_static_dataset(auto_expand: bool = True, max_new: int = 3, dry_run: bo
         if new_auto and not dry_run:
             auto_chapters.extend(new_auto)
             save_auto_chapters(auto_chapters)
-            combined_chapters = ALL_CHAPTERS + auto_chapters
-            static_cards, clean_ca_to_static, covered_ids = link_all(combined_chapters)
+            combined_chapters = NATIONAL_STATIC_CHAPTERS + ASSAM_STATIC_CHAPTERS + auto_chapters
+            nat_cards, assam_cards, clean_ca_to_static, covered_ids = link_all(combined_chapters)
 
     if dry_run:
         return {
-            "total_static": len(static_cards),
+            "static_national": len(nat_cards),
+            "static_assam": len(assam_cards),
             "linked_ca_topics": len(clean_ca_to_static),
             "detected_gaps": len(new_auto),
         }
 
     out_js = "\n".join([
-        "/* Curated + Auto-Expanded Standard-Book Static_DNA Chapters cross-linked to National & Assam Current Affairs */",
-        f"const STATIC_SUBJECT_DEFS = {json.dumps(STATIC_SUBJECT_DEFS, ensure_ascii=False)};",
+        "/* Separate National Static & Assam Static Standard-Book Textbook Datasets cross-linked to Current Affairs */",
+        f"const STATIC_NATIONAL_DEFS = {json.dumps(STATIC_NATIONAL_DEFS, ensure_ascii=False)};",
+        f"const STATIC_ASSAM_DEFS = {json.dumps(STATIC_ASSAM_DEFS, ensure_ascii=False)};",
         f"const STATIC_TYPE_LABELS = {json.dumps(STATIC_TYPE_LABELS, ensure_ascii=False)};",
         f"const STATIC_EXPLANATIONS = {json.dumps(STATIC_EXPLANATIONS, ensure_ascii=False)};",
-        f"const STATIC_TOPICS = {json.dumps(static_cards, ensure_ascii=False)};",
+        f"const STATIC_NATIONAL_TOPICS = {json.dumps(nat_cards, ensure_ascii=False)};",
+        f"const STATIC_ASSAM_TOPICS = {json.dumps(assam_cards, ensure_ascii=False)};",
         f"const CA_TO_STATIC = {json.dumps(clean_ca_to_static, ensure_ascii=False)};",
         "",
     ])
@@ -641,16 +653,17 @@ def build_static_dataset(auto_expand: bool = True, max_new: int = 3, dry_run: bo
     bump_index_static_version()
 
     return {
-        "total_static": len(static_cards),
+        "static_national": len(nat_cards),
+        "static_assam": len(assam_cards),
+        "total_static": len(nat_cards) + len(assam_cards),
         "auto_added": len(new_auto),
-        "total_auto_chapters": len(auto_chapters),
         "linked_ca_topics": len(clean_ca_to_static),
         "size_kb": round(len(out_js.encode("utf-8")) / 1024),
     }
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build & auto-expand Static_DNA textbook dataset")
+    parser = argparse.ArgumentParser(description="Build separate National Static & Assam Static textbook datasets")
     parser.add_argument("--no-expand", action="store_true", help="Do not auto-create new static chapters for recurring gaps")
     parser.add_argument("--max-new", type=int, default=3, help="Max new auto-generated chapters per run")
     parser.add_argument("--dry-run", action="store_true", help="Detect recurring static gaps without writing files")

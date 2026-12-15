@@ -216,6 +216,8 @@ a:hover { text-decoration: underline; }
 }
 .mode-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 .mode-btn.mode-btn-static.active { background: var(--accent-4); border-color: var(--accent-4); color: #fff; }
+.mode-btn.mode-btn-assam-static.active { background: var(--accent-2); border-color: var(--accent-2); color: #0b1020; }
+[data-theme="light"] .mode-btn.mode-btn-assam-static.active { color: #fff; }
 
 .subtab-bar { display: flex; gap: 0.38rem; flex-wrap: wrap; }
 .subtab-btn {
@@ -1643,17 +1645,17 @@ details.mcq-box pre {
   }
   .mode-tabs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.32rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.34rem;
     width: 100%;
     max-width: 100%;
     min-width: 0;
   }
   .mode-btn {
-    padding: 0.48rem 0.28rem;
-    font-size: 0.73rem;
+    padding: 0.46rem 0.4rem;
+    font-size: 0.76rem;
     text-align: center;
-    min-height: 40px;
+    min-height: 38px;
     min-width: 0;
     width: 100%;
     overflow: hidden;

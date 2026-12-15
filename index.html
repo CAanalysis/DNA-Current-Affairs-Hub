@@ -15,10 +15,10 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=14" />
   <script defer src="data.js?v=202612151150"></script>
-  <script defer src="static_data.js?v=202612150834"></script>
-  <script defer src="app.js?v=13"></script>
+  <script defer src="static_data.js?v=202612150842"></script>
+  <script defer src="app.js?v=15"></script>
 </head>
 <body>
   <header class="app-header">
@@ -56,10 +56,11 @@
   <!-- Main Mode + Subject + Range Navigation -->
   <div class="nav-shell">
     <div class="mode-bar">
-      <div class="mode-tabs" role="tablist" aria-label="Current Affairs Track">
+      <div class="mode-tabs" role="tablist" aria-label="Study Track">
         <button class="mode-btn active" id="modeNationalBtn" data-mode="national" role="tab" aria-selected="true">Nation_DNA</button>
         <button class="mode-btn" id="modeAssamBtn" data-mode="assam" role="tab" aria-selected="false">Assam_DNA</button>
-        <button class="mode-btn mode-btn-static" id="modeStaticBtn" data-mode="static" role="tab" aria-selected="false">Static_DNA</button>
+        <button class="mode-btn mode-btn-static" id="modeStaticNatBtn" data-mode="static_national" role="tab" aria-selected="false">National Static</button>
+        <button class="mode-btn mode-btn-assam-static" id="modeStaticAssamBtn" data-mode="static_assam" role="tab" aria-selected="false">Assam Static</button>
       </div>
       <div class="subtab-bar" id="subtabBar" role="tablist" aria-label="Subjects"></div>
     </div>
