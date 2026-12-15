@@ -730,7 +730,7 @@ def save_state(state: dict[str, Any]) -> None:
 
 
 def git_commit_and_push(summary: str) -> None:
-    files = ["data.js", "static_data.js", "index.html", "scripts/sync_state.json"]
+    files = ["data.js", "static_data.js", "media_data.js", "index.html", "scripts/sync_state.json"]
     if (REPO_DIR / "scripts" / "static_chapters_auto.json").exists():
         files.append("scripts/static_chapters_auto.json")
     subprocess.run(["git", "add", *files], cwd=REPO_DIR, check=True)
@@ -941,6 +941,18 @@ def main() -> int:
             )
         except Exception as exc:
             print(f"Warning: static_data.js rebuild failed: {exc}")
+
+        try:
+            sys.path.insert(0, str(REPO_DIR / "scripts"))
+            from fetch_media import update_media_for_new_topics
+            new_ids = {t["id"] for t in added_nat + added_assam}
+            ms = update_media_for_new_topics(only_topic_ids=new_ids)
+            print(
+                f"Updated media_data.js: +{ms.get('ca_added', 0)} news photos/maps, "
+                f"+{ms.get('auto_static_added', 0)} auto-static visuals."
+            )
+        except Exception as exc:
+            print(f"Warning: media_data.js update failed: {exc}")
     else:
         print("Already up to date — no new topics found.")
 

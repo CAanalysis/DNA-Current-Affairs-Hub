@@ -162,21 +162,34 @@
   }
 
   function getMediaForTopic(topic) {
-    if (typeof STATIC_MEDIA === "undefined" || !topic) return [];
+    if (!topic) return [];
     if (isStaticMode()) {
-      return Array.isArray(STATIC_MEDIA[topic.id]) ? STATIC_MEDIA[topic.id] : [];
+      return typeof STATIC_MEDIA !== "undefined" && Array.isArray(STATIC_MEDIA[topic.id])
+        ? STATIC_MEDIA[topic.id]
+        : [];
     }
-    // For Current Affairs topics, surface up to 2 relevant verified maps/photos/diagrams from linked Static chapters
-    const links = getCaToStaticLinks(topic.id);
     const imgs = [];
     const seen = new Set();
-    for (const lk of links) {
-      const list = STATIC_MEDIA[lk.id] || [];
-      for (const m of list) {
+    // 1. Prioritize topic-specific news photo/map fetched for this exact CA event/place
+    if (typeof CA_MEDIA !== "undefined" && Array.isArray(CA_MEDIA[topic.id])) {
+      for (const m of CA_MEDIA[topic.id]) {
         if (seen.has(m.thumb)) continue;
         seen.add(m.thumb);
         imgs.push(m);
         if (imgs.length >= 2) return imgs;
+      }
+    }
+    // 2. Supplement up to 2 visuals with relevant verified maps/diagrams from linked Static chapters
+    if (typeof STATIC_MEDIA !== "undefined") {
+      const links = getCaToStaticLinks(topic.id);
+      for (const lk of links) {
+        const list = STATIC_MEDIA[lk.id] || [];
+        for (const m of list) {
+          if (seen.has(m.thumb)) continue;
+          seen.add(m.thumb);
+          imgs.push(m);
+          if (imgs.length >= 2) return imgs;
+        }
       }
     }
     return imgs;

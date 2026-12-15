@@ -10,6 +10,7 @@ and verified before writing.
 
 from __future__ import annotations
 
+import argparse
 import concurrent.futures
 import datetime
 import json
@@ -21,6 +22,8 @@ from typing import Any
 import requests
 
 REPO_DIR = Path(__file__).resolve().parent.parent
+DATA_JS_PATH = REPO_DIR / "data.js"
+AUTO_CHAPTERS_PATH = REPO_DIR / "scripts" / "static_chapters_auto.json"
 MEDIA_JS_PATH = REPO_DIR / "media_data.js"
 INDEX_HTML_PATH = REPO_DIR / "index.html"
 
@@ -439,7 +442,195 @@ def bump_index_media_version() -> None:
         INDEX_HTML_PATH.write_text(updated, encoding="utf-8")
 
 
+def load_existing_media_js() -> tuple[dict[str, list[dict[str, str]]], dict[str, list[dict[str, str]]]]:
+    if not MEDIA_JS_PATH.exists():
+        return {}, {}
+    raw = MEDIA_JS_PATH.read_text(encoding="utf-8")
+    static_m: dict[str, list[dict[str, str]]] = {}
+    ca_m: dict[str, list[dict[str, str]]] = {}
+    m1 = re.search(r"const\s+STATIC_MEDIA\s*=\s*(\{.*?\});\s*(?:\n|$)", raw)
+    if m1:
+        try:
+            static_m = json.loads(m1.group(1))
+        except Exception:
+            pass
+    m2 = re.search(r"const\s+CA_MEDIA\s*=\s*(\{.*?\});\s*(?:\n|$)", raw)
+    if m2:
+        try:
+            ca_m = json.loads(m2.group(1))
+        except Exception:
+            pass
+    return static_m, ca_m
+
+
+def write_media_js(
+    static_media: dict[str, list[dict[str, str]]],
+    ca_media: dict[str, list[dict[str, str]]],
+) -> None:
+    out_js = "\n".join([
+        "/* Verified Wikimedia Commons / Wikipedia Photos, Maps & Scientific Diagrams for Static & Current Affairs */",
+        f"const STATIC_MEDIA = {json.dumps(static_media, ensure_ascii=False)};",
+        f"const CA_MEDIA = {json.dumps(ca_media, ensure_ascii=False)};",
+        "",
+    ])
+    tmp = MEDIA_JS_PATH.with_suffix(".js.tmp")
+    tmp.write_text(out_js, encoding="utf-8")
+    tmp.replace(MEDIA_JS_PATH)
+    bump_index_media_version()
+
+
+def search_wiki_image_for_topic(title: str, subj: str = "") -> dict[str, str] | None:
+    """Search English Wikipedia for the best matching article for a news topic and return its verified image/map."""
+    # Clean noise words from daily news headlines so Wikipedia search hits the exact entity/place/event
+    clean_q = re.sub(r"\b(202[0-9]|prelims|mains|report|update|news|gaps|after a decade|implementation|mandatory|made)\b", " ", title, flags=re.I)
+    clean_q = re.sub(r"[:–—\-|()]+", " ", clean_q)
+    clean_q = re.sub(r"\s+", " ", clean_q).strip()
+    if len(clean_q) < 4:
+        return None
+
+    queries = [clean_q]
+    # Also try the first key phrase before a dash/colon if title is long
+    first_chunk = re.split(r"[:–—\-]", title)[0].strip()
+    if 4 <= len(first_chunk) < len(clean_q):
+        queries.append(first_chunk)
+
+    for q in queries:
+        try:
+            r = requests.get(
+                "https://en.wikipedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "format": "json",
+                    "list": "search",
+                    "srsearch": q,
+                    "srlimit": "3",
+                },
+                headers=HEADERS,
+                timeout=12,
+            )
+            if r.status_code != 200:
+                continue
+            hits = (r.json().get("query") or {}).get("search") or []
+            for h in hits:
+                page_title = h.get("title", "")
+                if not page_title or "disambiguation" in page_title.lower():
+                    continue
+                img = fetch_wiki_summary_image(page_title)
+                if not img:
+                    continue
+                low_url = (img["thumb"] + " " + page_title).lower()
+                # Skip generic portrait/flag/stub icons that add little value
+                if any(bad in low_url for bad in ("flag_of_", "coat_of_arms", "question_book", "crystal_clear", "icon", "logo")):
+                    continue
+                if any(k in low_url for k in ("map", "basin", "locator", "location", "territory", "route", "corridor")):
+                    kind = "map"
+                elif any(k in low_url for k in ("diagram", "schema", "cycle", "structure", "orbit", "chart", "wave", "dna", "crispr")):
+                    kind = "diagram"
+                else:
+                    kind = "photo"
+                img["caption"] = f"{page_title} — Visual Reference"
+                img["kind"] = kind
+                return img
+        except Exception:
+            continue
+    return None
+
+
+def update_media_for_new_topics(
+    nat_limit: int = 50,
+    assam_limit: int = 25,
+    only_topic_ids: set[str] | None = None,
+) -> dict[str, int]:
+    """
+    Incrementally fetch verified Wikipedia/Wikimedia photos & maps for:
+      - Newly synced / recent National & Assam CA topics missing from CA_MEDIA
+      - Any auto-expanded Static chapters missing from STATIC_MEDIA
+    Preserves all existing curated STATIC_MEDIA & CA_MEDIA entries.
+    """
+    static_media, ca_media = load_existing_media_js()
+
+    # Load topics from data.js
+    if not DATA_JS_PATH.exists():
+        return {"ca_added": 0, "auto_static_added": 0, "total_ca_media": len(ca_media)}
+
+    raw = DATA_JS_PATH.read_text(encoding="utf-8")
+    m_nat = re.search(r"const\s+NATIONAL_TOPICS\s*=\s*(\[.*?\]);\s*(?:\n|$)", raw)
+    m_asm = re.search(r"const\s+ASSAM_TOPICS\s*=\s*(\[.*?\]);\s*(?:\n|$)", raw)
+    nat_topics = json.loads(m_nat.group(1)) if m_nat else []
+    asm_topics = json.loads(m_asm.group(1)) if m_asm else []
+
+    # Pick recent / targeted CA topics not yet in CA_MEDIA
+    targets: list[tuple[str, str, str, str]] = []  # (bucket: "ca"|"static", id, title, subj)
+    if only_topic_ids:
+        for t in nat_topics + asm_topics:
+            if t["id"] in only_topic_ids and t["id"] not in ca_media:
+                targets.append(("ca", t["id"], t["title"], t.get("subj", "")))
+    else:
+        for t in nat_topics[:nat_limit]:
+            if t["id"] not in ca_media:
+                targets.append(("ca", t["id"], t["title"], t.get("subj", "")))
+        # Sort Assam newest week first
+        asm_sorted = sorted(
+            asm_topics,
+            key=lambda x: int(re.search(r"\d+", str(x.get("date", "0"))).group(0)) if re.search(r"\d+", str(x.get("date", ""))) else 0,
+            reverse=True,
+        )
+        for t in asm_sorted[:assam_limit]:
+            if t["id"] not in ca_media:
+                targets.append(("ca", t["id"], t["title"], t.get("subj", "")))
+
+    # Also fetch media for any auto-expanded static chapters missing from STATIC_MEDIA
+    if AUTO_CHAPTERS_PATH.exists():
+        try:
+            auto_chs = json.loads(AUTO_CHAPTERS_PATH.read_text(encoding="utf-8"))
+            for ch in auto_chs:
+                if ch.get("id") and ch["id"] not in static_media:
+                    targets.append(("static", ch["id"], ch.get("title", ""), ch.get("subj", "")))
+        except Exception:
+            pass
+
+    if not targets:
+        return {"ca_added": 0, "auto_static_added": 0, "total_ca_media": len(ca_media)}
+
+    print(f"Fetching verified Wikipedia/Wikimedia visuals for {len(targets)} recent/new topics...")
+    ca_added = 0
+    auto_static_added = 0
+
+    def worker(item: tuple[str, str, str, str]):
+        bucket, tid, title, subj = item
+        return bucket, tid, search_wiki_image_for_topic(title, subj)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        for bucket, tid, img in ex.map(worker, targets):
+            if not img:
+                continue
+            if bucket == "ca":
+                ca_media[tid] = [img]
+                ca_added += 1
+            else:
+                static_media[tid] = [img]
+                auto_static_added += 1
+
+    if ca_added or auto_static_added:
+        write_media_js(static_media, ca_media)
+        print(f"Updated media_data.js: +{ca_added} CA news visuals (total {len(ca_media)}), +{auto_static_added} auto-static visuals.")
+
+    return {"ca_added": ca_added, "auto_static_added": auto_static_added, "total_ca_media": len(ca_media)}
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Fetch verified Wikimedia photos, maps & diagrams")
+    parser.add_argument("--update-news", action="store_true", help="Incrementally fetch visuals for recent/new CA topics & auto-static chapters (keeps existing curated static media)")
+    parser.add_argument("--nat-limit", type=int, default=55, help="Recent National CA topics to enrich")
+    parser.add_argument("--assam-limit", type=int, default=25, help="Recent Assam CA topics to enrich")
+    args = parser.parse_args()
+
+    if args.update_news:
+        res = update_media_for_new_topics(nat_limit=args.nat_limit, assam_limit=args.assam_limit)
+        print("News media sync:", json.dumps(res))
+        return 0
+
+    _, existing_ca_media = load_existing_media_js()
     tasks: list[tuple[str, str, str, str, str]] = []
     for ch_id, specs in CHAPTER_MEDIA_SPECS.items():
         for src_type, key, caption, kind in specs:
@@ -453,27 +644,16 @@ def main() -> int:
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
         for (ch_id, _, key, caption, _), (_, res) in zip(tasks, ex.map(resolve_spec, tasks)):
             if res:
-                # Avoid duplicate image URLs within same chapter
                 if not any(x["thumb"] == res["thumb"] for x in media_map[ch_id]):
                     media_map[ch_id].append(res)
                     ok_count += 1
             else:
                 miss.append(f"{ch_id}:{key}")
 
-    # Drop empty lists
     clean_map = {k: v for k, v in media_map.items() if v}
+    write_media_js(clean_map, existing_ca_media)
 
-    out_js = "\n".join([
-        "/* Verified Wikimedia Commons / Wikipedia Photos, Maps & Scientific Diagrams for Static & Current Affairs */",
-        f"const STATIC_MEDIA = {json.dumps(clean_map, ensure_ascii=False)};",
-        "",
-    ])
-    tmp = MEDIA_JS_PATH.with_suffix(".js.tmp")
-    tmp.write_text(out_js, encoding="utf-8")
-    tmp.replace(MEDIA_JS_PATH)
-    bump_index_media_version()
-
-    print(f"Wrote media_data.js: {ok_count}/{len(tasks)} images verified across {len(clean_map)}/{len(CHAPTER_MEDIA_SPECS)} chapters ({round(len(out_js)/1024)} KB).")
+    print(f"Wrote media_data.js: {ok_count}/{len(tasks)} static images verified across {len(clean_map)}/{len(CHAPTER_MEDIA_SPECS)} chapters + {len(existing_ca_media)} CA visuals.")
     if miss:
         print("Missed:", miss[:15])
     return 0

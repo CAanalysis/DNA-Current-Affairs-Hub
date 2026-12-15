@@ -36,11 +36,11 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 scripts/sync_spm_dna.py --no-save-pdfs --nat-limit 12 --assam-limit 6
 
-      - name: Commit and push updated data.js & static_data.js
+      - name: Commit and push updated data.js, static_data.js & media_data.js
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.js static_data.js index.html scripts/sync_state.json
+          git add data.js static_data.js media_data.js index.html scripts/sync_state.json
           if [ -f scripts/static_chapters_auto.json ]; then
             git add scripts/static_chapters_auto.json
           fi
