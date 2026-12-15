@@ -489,10 +489,15 @@ def search_wiki_image_for_topic(title: str, subj: str = "") -> dict[str, str] | 
         return None
 
     queries = [clean_q]
-    # Also try the first key phrase before a dash/colon if title is long
-    first_chunk = re.split(r"[:–—\-]", title)[0].strip()
-    if 4 <= len(first_chunk) < len(clean_q):
+    # Only split on spaced dash/colon (never inside hyphenated words like "Post-Quantum" or "India–Pakistan")
+    first_chunk = re.split(r"\s+[:–—\-]\s+|:\s+", title)[0].strip()
+    if 6 <= len(first_chunk) < len(clean_q) and len(first_chunk.split()) >= 2:
         queries.append(first_chunk)
+
+    title_words = {
+        w for w in re.findall(r"[a-zA-Z]{4,}", clean_q.lower())
+        if w not in {"india", "indian", "assam", "national", "state", "union", "world", "global", "bill", "scheme", "over", "with", "from"}
+    }
 
     for q in queries:
         try:
@@ -503,7 +508,7 @@ def search_wiki_image_for_topic(title: str, subj: str = "") -> dict[str, str] | 
                     "format": "json",
                     "list": "search",
                     "srsearch": q,
-                    "srlimit": "3",
+                    "srlimit": "4",
                 },
                 headers=HEADERS,
                 timeout=12,
@@ -514,6 +519,10 @@ def search_wiki_image_for_topic(title: str, subj: str = "") -> dict[str, str] | 
             for h in hits:
                 page_title = h.get("title", "")
                 if not page_title or "disambiguation" in page_title.lower():
+                    continue
+                # Ensure genuine relevance: at least 1 meaningful non-generic word overlaps with page_title or snippet
+                pt_low = page_title.lower()
+                if title_words and not any(w in pt_low for w in title_words):
                     continue
                 img = fetch_wiki_summary_image(page_title)
                 if not img:
