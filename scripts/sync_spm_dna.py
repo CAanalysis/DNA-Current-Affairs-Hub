@@ -730,7 +730,10 @@ def save_state(state: dict[str, Any]) -> None:
 
 
 def git_commit_and_push(summary: str) -> None:
-    subprocess.run(["git", "add", "data.js", "static_data.js", "index.html", "scripts/sync_state.json"], cwd=REPO_DIR, check=True)
+    files = ["data.js", "static_data.js", "index.html", "scripts/sync_state.json"]
+    if (REPO_DIR / "scripts" / "static_chapters_auto.json").exists():
+        files.append("scripts/static_chapters_auto.json")
+    subprocess.run(["git", "add", *files], cwd=REPO_DIR, check=True)
     diff = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=REPO_DIR)
     if diff.returncode == 0:
         print("No git changes to commit.")
@@ -931,8 +934,11 @@ def main() -> int:
         try:
             sys.path.insert(0, str(REPO_DIR / "scripts"))
             from build_static_data import build_static_dataset
-            st = build_static_dataset()
-            print(f"Rebuilt static_data.js: {st['total_static']} static concepts ({st['linked_ca_topics']} CA links).")
+            st = build_static_dataset(auto_expand=True, max_new=3)
+            print(
+                f"Rebuilt static_data.js: {st['total_static']} static chapters "
+                f"(+{st.get('auto_added', 0)} auto-added, {st['linked_ca_topics']} CA links)."
+            )
         except Exception as exc:
             print(f"Warning: static_data.js rebuild failed: {exc}")
     else:
