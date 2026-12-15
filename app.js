@@ -161,6 +161,85 @@
     return [];
   }
 
+  function getMediaForTopic(topic) {
+    if (typeof STATIC_MEDIA === "undefined" || !topic) return [];
+    if (isStaticMode()) {
+      return Array.isArray(STATIC_MEDIA[topic.id]) ? STATIC_MEDIA[topic.id] : [];
+    }
+    // For Current Affairs topics, surface up to 2 relevant verified maps/photos/diagrams from linked Static chapters
+    const links = getCaToStaticLinks(topic.id);
+    const imgs = [];
+    const seen = new Set();
+    for (const lk of links) {
+      const list = STATIC_MEDIA[lk.id] || [];
+      for (const m of list) {
+        if (seen.has(m.thumb)) continue;
+        seen.add(m.thumb);
+        imgs.push(m);
+        if (imgs.length >= 2) return imgs;
+      }
+    }
+    return imgs;
+  }
+
+  function buildMediaStripHtml(topic) {
+    const items = getMediaForTopic(topic);
+    if (!items.length) return "";
+    const kindLabel = k => (k === "map" ? "🗺️ Map" : k === "diagram" ? "🔬 Diagram" : "📷 Place/Event");
+    return `
+      <div class="media-strip">
+        ${items.map(m => {
+          const kind = m.kind || "photo";
+          return `
+            <button
+              type="button"
+              class="media-card is-${escapeHtml(kind)}"
+              data-lightbox-full="${escapeHtml(m.full || m.thumb)}"
+              data-lightbox-cap="${escapeHtml(m.caption || topic.title)}"
+              data-lightbox-kind="${escapeHtml(kind)}"
+              data-lightbox-src="${escapeHtml(m.sourceUrl || m.full || "")}"
+              title="Tap to enlarge"
+            >
+              <div class="media-thumb-box">
+                <img src="${escapeHtml(m.thumb)}" alt="${escapeHtml(m.caption || topic.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.media-card').style.display='none'" />
+                <span class="media-kind-pill">${kindLabel(kind)}</span>
+                <span class="media-zoom-pill">⤢</span>
+              </div>
+              <div class="media-cap">${escapeHtml(m.caption || "")}</div>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function openMediaLightbox(fullUrl, caption, kind, sourceUrl) {
+    const overlay = document.getElementById("mediaLightbox");
+    const img = document.getElementById("lightboxImg");
+    const cap = document.getElementById("lightboxCaption");
+    const badge = document.getElementById("lightboxKindBadge");
+    const srcLink = document.getElementById("lightboxSourceLink");
+    const wrap = img.closest(".lightbox-img-wrap");
+    if (!overlay || !img) return;
+    img.src = fullUrl;
+    img.alt = caption || "";
+    cap.textContent = caption || "";
+    badge.textContent = kind === "map" ? "🗺️ Map" : kind === "diagram" ? "🔬 Diagram" : "📷 Visual Reference";
+    if (wrap) wrap.classList.toggle("light-canvas", kind === "map" || kind === "diagram");
+    if (srcLink) {
+      srcLink.href = sourceUrl || fullUrl;
+      srcLink.classList.toggle("hidden", !(sourceUrl || fullUrl));
+    }
+    overlay.classList.remove("hidden");
+  }
+
+  function closeMediaLightbox() {
+    const overlay = document.getElementById("mediaLightbox");
+    const img = document.getElementById("lightboxImg");
+    if (overlay) overlay.classList.add("hidden");
+    if (img) img.src = "";
+  }
+
   function getSubjectDefs(mode = curMode) {
     if (mode === "static_national") return typeof STATIC_NATIONAL_DEFS !== "undefined" ? STATIC_NATIONAL_DEFS : [];
     if (mode === "static_assam") return typeof STATIC_ASSAM_DEFS !== "undefined" ? STATIC_ASSAM_DEFS : [];
@@ -891,6 +970,8 @@
       }
     }
 
+    const mediaStripHtml = buildMediaStripHtml(t);
+
     return `
       <div class="summary-kicker-row" data-close-summary="${escapeHtml(t.id)}" title="Click header to close this box">
         <span class="summary-kicker">${isStatic ? "📖 Textbook Theory &amp; Intuition" : "What's in News &amp; Key Highlights"}</span>
@@ -900,6 +981,7 @@
         </span>
       </div>
       ${ncertHtml}
+      ${mediaStripHtml}
       ${blocksHtml}
       ${moreToggleHtml}
       ${deepBranchesHtml}
@@ -1327,6 +1409,18 @@
       btn.addEventListener("click", e => {
         e.stopPropagation();
         jumpCrossTrack(btn.dataset.jumpMode, btn.dataset.jumpSubj, btn.dataset.jumpId);
+      });
+    });
+
+    rootEl.querySelectorAll("[data-lightbox-full]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        openMediaLightbox(
+          btn.dataset.lightboxFull,
+          btn.dataset.lightboxCap,
+          btn.dataset.lightboxKind,
+          btn.dataset.lightboxSrc
+        );
       });
     });
   }
@@ -2039,6 +2133,7 @@
             </div>
           </div>
           ${isStaticMode() && t.ncert ? `<div class="static-ncert-bar"><strong>📖 Reference:</strong> ${escapeHtml(t.ncert)}</div>` : ""}
+          ${buildMediaStripHtml(t)}
           ${t.sections.map(sec => `
             <div class="pt-section">
               <h4>${escapeHtml(sec.heading)}</h4>
@@ -2086,6 +2181,16 @@
     container.querySelectorAll("[data-jump-id]").forEach(btn => {
       btn.addEventListener("click", () => {
         jumpCrossTrack(btn.dataset.jumpMode, btn.dataset.jumpSubj, btn.dataset.jumpId);
+      });
+    });
+    container.querySelectorAll("[data-lightbox-full]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        openMediaLightbox(
+          btn.dataset.lightboxFull,
+          btn.dataset.lightboxCap,
+          btn.dataset.lightboxKind,
+          btn.dataset.lightboxSrc
+        );
       });
     });
   }
@@ -2169,6 +2274,16 @@
     document.getElementById("mobileTopicsBtn").addEventListener("click", () => openMobileDrawer(true));
     document.getElementById("mbTopicsBtn").addEventListener("click", () => openMobileDrawer(true));
     document.getElementById("drawerBackdrop").addEventListener("click", () => openMobileDrawer(false));
+
+    // Lightbox modal close handlers
+    const lb = document.getElementById("mediaLightbox");
+    const lbClose = document.getElementById("lightboxCloseBtn");
+    if (lbClose) lbClose.addEventListener("click", closeMediaLightbox);
+    if (lb) {
+      lb.addEventListener("click", e => {
+        if (e.target === lb) closeMediaLightbox();
+      });
+    }
 
     // Collapsible Mobile Search Toggle
     document.getElementById("mobileSearchToggle").addEventListener("click", () => {
@@ -2295,6 +2410,11 @@
     document.addEventListener("keydown", e => {
       if (e.target.closest("input, textarea")) return;
       if (e.key === "Escape") {
+        const lb = document.getElementById("mediaLightbox");
+        if (lb && !lb.classList.contains("hidden")) {
+          closeMediaLightbox();
+          return;
+        }
         const sb = document.getElementById("topicSidebar");
         if (sb.classList.contains("mobile-open")) {
           openMobileDrawer(false);

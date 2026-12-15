@@ -15,10 +15,11 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=16" />
   <script defer src="data.js?v=202612151150"></script>
   <script defer src="static_data.js?v=202612150842"></script>
-  <script defer src="app.js?v=15"></script>
+  <script defer src="media_data.js?v=202612150857"></script>
+  <script defer src="app.js?v=16"></script>
 </head>
 <body>
   <header class="app-header">
@@ -192,6 +193,23 @@
 
   <!-- Floating Back-to-Top Button for Mobile Long Lists -->
   <button class="fab-top hidden" id="fabTopBtn" aria-label="Scroll to top" title="Back to top">↑</button>
+
+  <!-- Fullscreen Image / Map Lightbox Modal -->
+  <div class="lightbox-overlay hidden" id="mediaLightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <div class="lightbox-dialog">
+      <div class="lightbox-head">
+        <span class="badge b-src" id="lightboxKindBadge">Visual</span>
+        <div class="lightbox-actions">
+          <a class="btn btn-compact" id="lightboxSourceLink" href="#" target="_blank" rel="noopener">Wikimedia ↗</a>
+          <button type="button" class="btn btn-compact" id="lightboxCloseBtn" aria-label="Close image viewer">✕ Close</button>
+        </div>
+      </div>
+      <div class="lightbox-img-wrap">
+        <img id="lightboxImg" src="" alt="" />
+      </div>
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
 
   <!-- Toast Notice -->
   <div class="toast-notice hidden" id="toastNotice" role="status" aria-live="polite"></div>
