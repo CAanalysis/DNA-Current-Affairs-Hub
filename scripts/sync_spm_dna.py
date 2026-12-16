@@ -228,15 +228,33 @@ def list_playlist_videos(url: str, limit: int = 15) -> list[dict[str, str]]:
     return videos
 
 
-def fetch_video_metadata(video_id: str) -> dict[str, Any]:
-    out = run_ytdlp([
-        "--dump-single-json",
-        "--skip-download",
-        "--write-comments",
-        "--extractor-args", "youtube:max_comments=8,all,0,0",
-        f"https://www.youtube.com/watch?v={video_id}",
-    ])
-    return json.loads(out)
+def fetch_video_metadata(video_id: str) -> dict[str, Any] | None:
+    """Fetch video metadata & comments via yt-dlp, retrying with alternate player clients if blocked."""
+    url = f"https://www.youtube.com/watch?v={video_id}"
+    client_args = [
+        "youtube:max_comments=8,all,0,0",
+        "youtube:player_client=tv,web;max_comments=8,all,0,0",
+        "youtube:player_client=android;max_comments=8,all,0,0",
+    ]
+    for extra in client_args:
+        try:
+            out = run_ytdlp([
+                "--ignore-errors",
+                "--dump-single-json",
+                "--skip-download",
+                "--write-comments",
+                "--extractor-args", extra,
+                url,
+            ])
+            txt = (out or "").strip()
+            if not txt or txt == "null":
+                continue
+            data = json.loads(txt)
+            if isinstance(data, dict) and (data.get("comments") or data.get("description") or data.get("title")):
+                return data
+        except Exception:
+            continue
+    return None
 
 
 def extract_drive_file_id(text: str, prefer_english: bool = False) -> str | None:
@@ -806,6 +824,9 @@ def main() -> int:
             except Exception as exc:
                 print(f"    ! Failed to fetch metadata for {vid}: {exc}")
                 continue
+            if not isinstance(meta, dict):
+                print(f"    ! YouTube returned empty/blocked metadata for {vid} — will retry next run.")
+                continue
 
             iso_date, disp_date = parse_national_date(meta.get("title", title), meta.get("upload_date"))
             if iso_date in existing_nat_dates:
@@ -882,6 +903,9 @@ def main() -> int:
                 meta = fetch_video_metadata(vid)
             except Exception as exc:
                 print(f"    ! Failed to fetch metadata for {vid}: {exc}")
+                continue
+            if not isinstance(meta, dict):
+                print(f"    ! YouTube returned empty/blocked metadata for Week {wk} ({vid}) — will retry next run.")
                 continue
 
             drive_id = find_pdf_drive_id(meta, is_assam=True)
