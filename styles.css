@@ -2004,3 +2004,43 @@ details.mcq-box pre {
     bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+@media (max-width: 768px) {
+  .app-header,
+  .mobile-bottom-nav,
+  .flow-controls,
+  .flow-legend,
+  .flow-minimap,
+  .media-lightbox,
+  .toast-notice {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .app-header {
+    background: var(--bg-panel, #11182c);
+  }
+
+  [data-theme="light"] .app-header {
+    background: #ffffff;
+  }
+
+  .mobile-bottom-nav {
+    background: #131a2e;
+  }
+
+  [data-theme="light"] .mobile-bottom-nav {
+    background: #ffffff;
+  }
+
+  .tree-day-group,
+  .tree-pillar {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 260px;
+  }
+
+  .tree-topic-wrap {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 120px;
+  }
+}

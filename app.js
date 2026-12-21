@@ -275,8 +275,11 @@
     { key: "concepts", label: "Core Theory" }
   ];
 
-  // Pre-build lowercase search text once on boot for instant zero-lag search
+  // Pre-build lowercase search text lazily on first search for fast mobile boot
+  let searchIndexBuilt = false;
   function buildSearchIndex() {
+    if (searchIndexBuilt) return;
+    searchIndexBuilt = true;
     const indexTopic = t => {
       const secText = (t.sections || [])
         .map(s => `${s.heading || ""} ${(s.bullets || []).join(" ")}`)
@@ -421,6 +424,7 @@
 
   function topicMatchesQuery(t, q) {
     if (!q) return true;
+    buildSearchIndex();
     return (t._searchBlob || "").includes(q);
   }
 
@@ -2520,7 +2524,6 @@
   document.addEventListener("DOMContentLoaded", () => {
     initTheme();
     setupAutomaticUpdateCheck();
-    buildSearchIndex();
     buildDynamicRanges();
     updateModeTabLabels();
     initEvents();
