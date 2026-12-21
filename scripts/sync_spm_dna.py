@@ -210,26 +210,108 @@ def run_ytdlp(args: list[str]) -> str:
 
 
 def list_playlist_videos(url: str, limit: int = 15) -> list[dict[str, str]]:
-    out = run_ytdlp([
-        "--flat-playlist",
-        "--playlist-end", str(limit),
-        "--print", "%(id)s\t%(title)s",
-        url,
-    ])
     videos: list[dict[str, str]] = []
-    for line in out.splitlines():
-        if "\t" not in line:
-            continue
-        vid, title = line.split("\t", 1)
-        vid = vid.strip()
-        title = title.strip()
-        if vid and title:
-            videos.append({"id": vid, "title": title})
+    try:
+        out = run_ytdlp([
+            "--flat-playlist",
+            "--playlist-end", str(limit),
+            "--print", "%(id)s\t%(title)s",
+            url,
+        ])
+        for line in out.splitlines():
+            if "\t" not in line:
+                continue
+            vid, title = line.split("\t", 1)
+            vid = vid.strip()
+            title = title.strip()
+            if vid and title:
+                videos.append({"id": vid, "title": title})
+    except Exception:
+        videos = []
+
+    if videos:
+        return videos
+
+    # Fallback: official YouTube XML RSS feed (works reliably on cloud IPs)
+    rss_url = None
+    m_ch = re.search(r"/channel/([^/]+)", url)
+    m_pl = re.search(r"[?&]list=([^&]+)", url)
+    if m_pl:
+        rss_url = f"https://www.youtube.com/feeds/videos.xml?playlist_id={m_pl.group(1)}"
+    elif m_ch:
+        rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={m_ch.group(1)}"
+    if not rss_url:
+        return []
+
+    try:
+        import html as _html
+        rss = requests.get(rss_url, timeout=20).text
+        for entry in re.findall(r"<entry>(.*?)</entry>", rss, re.S)[:limit]:
+            m_id = re.search(r"<yt:videoId>(.*?)</yt:videoId>", entry)
+            m_title = re.search(r"<title>(.*?)</title>", entry, re.S)
+            if m_id and m_title:
+                videos.append({
+                    "id": m_id.group(1).strip(),
+                    "title": _html.unescape(m_title.group(1).strip()),
+                })
+    except Exception:
+        pass
     return videos
 
 
+def _fetch_video_metadata_innertube(video_id: str) -> dict[str, Any] | None:
+    """Fallback metadata & comments fetcher using YouTube watch page + youtubei/v1/next."""
+    import html as _html
+    headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"}
+    try:
+        page = requests.get(f"https://www.youtube.com/watch?v={video_id}", headers=headers, timeout=20).text
+    except Exception:
+        return None
+
+    title_m = re.search(r"<title>(.*?)</title>", page, re.S)
+    title = _html.unescape(title_m.group(1).replace(" - YouTube", "").strip()) if title_m else ""
+    date_m = re.search(r'"publishDate":"(\d{4})-(\d{2})-(\d{2})"', page)
+    upload_date = "".join(date_m.groups()) if date_m else None
+
+    desc = ""
+    desc_m = re.search(r'"shortDescription":"((?:[^"\\]|\\.)*)"', page)
+    if desc_m:
+        try:
+            desc = json.loads(f'"{desc_m.group(1)}"')
+        except Exception:
+            desc = desc_m.group(1)
+
+    comments: list[dict[str, Any]] = []
+    api_key_m = re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', page)
+    tok_m = re.search(r'"continuationCommand":\{"token":"([^"]+)"', page)
+    if api_key_m and tok_m:
+        try:
+            resp = requests.post(
+                f"https://www.youtube.com/youtubei/v1/next?key={api_key_m.group(1)}",
+                headers=headers,
+                json={
+                    "context": {"client": {"clientName": "WEB", "clientVersion": "2.20241201.00.00"}},
+                    "continuation": tok_m.group(1),
+                },
+                timeout=20,
+            ).text
+            for link in re.findall(r'https?://drive\.google\.com/[^\s"\\]+', resp):
+                comments.append({"text": link, "is_pinned": True, "author": "spmias"})
+        except Exception:
+            pass
+
+    if title or desc or comments:
+        return {
+            "title": title,
+            "upload_date": upload_date,
+            "description": desc,
+            "comments": comments,
+        }
+    return None
+
+
 def fetch_video_metadata(video_id: str) -> dict[str, Any] | None:
-    """Fetch video metadata & comments via yt-dlp, retrying with alternate player clients if blocked."""
+    """Fetch video metadata & comments via yt-dlp, with Innertube watch+comments fallback."""
     url = f"https://www.youtube.com/watch?v={video_id}"
     client_args = [
         "youtube:max_comments=8,all,0,0",
@@ -251,10 +333,11 @@ def fetch_video_metadata(video_id: str) -> dict[str, Any] | None:
                 continue
             data = json.loads(txt)
             if isinstance(data, dict) and (data.get("comments") or data.get("description") or data.get("title")):
-                return data
+                if find_pdf_drive_id(data, is_assam=False) or find_pdf_drive_id(data, is_assam=True):
+                    return data
         except Exception:
             continue
-    return None
+    return _fetch_video_metadata_innertube(video_id)
 
 
 def extract_drive_file_id(text: str, prefer_english: bool = False) -> str | None:
@@ -723,12 +806,21 @@ def write_data_js(data: dict[str, Any]) -> None:
 
 
 def bump_index_data_version() -> None:
-    """Update data.js?v=... in index.html so browsers & GitHub Pages never serve stale data."""
+    """Update all website asset versions so browsers never serve stale data."""
     if not INDEX_HTML_PATH.exists():
         return
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")
     html = INDEX_HTML_PATH.read_text(encoding="utf-8")
+    html = re.sub(
+        r'<meta name="dna-build" content="[^"]*" />',
+        f'<meta name="dna-build" content="{stamp}" />',
+        html,
+    )
     updated = re.sub(r'data\.js(?:\?v=[^"\']*)?', f'data.js?v={stamp}', html)
+    updated = re.sub(r'static_data\.js(?:\?v=[^"\']*)?', f'static_data.js?v={stamp}', updated)
+    updated = re.sub(r'media_data\.js(?:\?v=[^"\']*)?', f'media_data.js?v={stamp}', updated)
+    updated = re.sub(r'app\.js(?:\?v=[^"\']*)?', f'app.js?v={stamp}', updated)
+    updated = re.sub(r'styles\.css(?:\?v=[^"\']*)?', f'styles.css?v={stamp}', updated)
     if updated != html:
         INDEX_HTML_PATH.write_text(updated, encoding="utf-8")
 

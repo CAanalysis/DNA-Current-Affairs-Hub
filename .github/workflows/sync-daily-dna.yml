@@ -4,9 +4,11 @@ on:
   schedule:
     # Measured SPM IAS Academy YouTube release schedule (IST):
     # - National Daily DNA: Mon–Sat ~8:05–9:30 AM IST (no National DNA on Sundays)
-    #   -> Run at 10:00 AM IST (04:30 UTC) + 2:00 PM IST (08:30 UTC) catch-up
+    #   -> Run at 10:00 AM IST (04:30 UTC), 2:00 PM IST (08:30 UTC),
+    #      and 6:00 PM IST (12:30 UTC) catch-up
     - cron: "30 4 * * 1-6"
     - cron: "30 8 * * 1-6"
+    - cron: "30 12 * * 1-6"
     # - Assam Weekly DNA (অসম বিশেষ): Every Sunday at 11:00 AM IST
     #   -> Run at 11:30 AM IST (06:00 UTC) + 3:00 PM IST (09:30 UTC) catch-up
     - cron: "0 6 * * 0"
@@ -15,6 +17,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-dna-sync
+  cancel-in-progress: false
 
 jobs:
   sync-dna:

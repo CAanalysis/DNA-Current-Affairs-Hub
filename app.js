@@ -2483,8 +2483,43 @@
     setupPanAndZoom();
   }
 
+  function setupAutomaticUpdateCheck() {
+    const buildMeta = document.querySelector('meta[name="dna-build"]');
+    if (!buildMeta) return;
+
+    const currentBuild = buildMeta.getAttribute("content");
+    let checking = false;
+
+    const checkForUpdate = async () => {
+      if (checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const response = await fetch(`./index.html?dna-poll=${Date.now()}`, {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" }
+        });
+        if (!response.ok) return;
+        const html = await response.text();
+        const match = html.match(/<meta\s+name="dna-build"\s+content="([^"]+)"/i);
+        if (match && match[1] !== currentBuild) {
+          window.location.replace(`./index.html?dna-refresh=${Date.now()}`);
+        }
+      } catch (error) {
+        // Network/hosting interruptions should not affect the revision hub.
+      } finally {
+        checking = false;
+      }
+    };
+
+    window.setInterval(checkForUpdate, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkForUpdate();
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initTheme();
+    setupAutomaticUpdateCheck();
     buildSearchIndex();
     buildDynamicRanges();
     updateModeTabLabels();
