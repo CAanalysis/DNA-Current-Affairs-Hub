@@ -2256,9 +2256,7 @@
     renderSidebar(topics);
 
     if (curView === "tree") {
-      const container = document.getElementById("treeContainer");
-      if (container) renderTreeWithAnchor(container, "data-tree-topic", topicId);
-      else renderTreeFlow(topics);
+      renderTreeFlow(topics);
     } else if (curView === "flow") {
       renderFlowchart(topics, { preserveCamera: !opts.fitOnRender });
     } else {
