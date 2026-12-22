@@ -829,7 +829,9 @@
     const topics = getFilteredTopics();
     renderSidebar(topics);
     if (curView === "tree") {
-      renderTreeFlow(topics);
+      const container = document.getElementById("treeContainer");
+      if (container) renderTreeWithAnchor(container, "data-tree-topic", topicId);
+      else renderTreeFlow(topics);
     } else if (curView === "flow") {
       renderFlowchart(topics, { preserveCamera: true });
       if (!expandedTopics.size) {
@@ -1292,13 +1294,26 @@
     bindTreeEvents(container);
   }
 
+  function renderTreeWithAnchor(container, attrName, attrVal) {
+    const prevEl = container.querySelector(`[${attrName}="${CSS.escape(attrVal)}"]`);
+    const prevTop = prevEl ? prevEl.getBoundingClientRect().top : null;
+    renderTreeFlow(getFilteredTopics());
+    if (prevTop !== null) {
+      const nextEl = container.querySelector(`[${attrName}="${CSS.escape(attrVal)}"]`);
+      if (nextEl) {
+        const delta = nextEl.getBoundingClientRect().top - prevTop;
+        if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+      }
+    }
+  }
+
   function bindTreeEvents(container) {
     container.querySelectorAll("[data-tree-pillar]").forEach(btn => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.treePillar;
         if (collapsedTreePillars.has(key)) collapsedTreePillars.delete(key);
         else collapsedTreePillars.add(key);
-        renderTreeFlow(getFilteredTopics());
+        renderTreeWithAnchor(container, "data-tree-pillar", key);
       });
     });
 
@@ -1307,7 +1322,7 @@
         const key = btn.dataset.treeCluster;
         if (collapsedTreeClusters.has(key)) collapsedTreeClusters.delete(key);
         else collapsedTreeClusters.add(key);
-        renderTreeFlow(getFilteredTopics());
+        renderTreeWithAnchor(container, "data-tree-cluster", key);
       });
     });
 
@@ -1316,7 +1331,7 @@
         const key = btn.dataset.treeMeta;
         if (expandedMetaNodes.has(key)) expandedMetaNodes.delete(key);
         else expandedMetaNodes.add(key);
-        renderTreeFlow(getFilteredTopics());
+        renderTreeWithAnchor(container, "data-tree-meta", key);
       });
     });
 
@@ -2241,7 +2256,9 @@
     renderSidebar(topics);
 
     if (curView === "tree") {
-      renderTreeFlow(topics);
+      const container = document.getElementById("treeContainer");
+      if (container) renderTreeWithAnchor(container, "data-tree-topic", topicId);
+      else renderTreeFlow(topics);
     } else if (curView === "flow") {
       renderFlowchart(topics, { preserveCamera: !opts.fitOnRender });
     } else {

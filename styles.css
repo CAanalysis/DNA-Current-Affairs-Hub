@@ -2033,14 +2033,8 @@ details.mcq-box pre {
     background: #ffffff;
   }
 
-  .tree-day-group,
-  .tree-pillar {
-    content-visibility: auto;
-    contain-intrinsic-size: 0 260px;
-  }
-
-  .tree-topic-wrap {
-    content-visibility: auto;
-    contain-intrinsic-size: 0 120px;
+  .tree-topic-wrap,
+  .topic-card {
+    scroll-margin-top: 96px;
   }
 }
